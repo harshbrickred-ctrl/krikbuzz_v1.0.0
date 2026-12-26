@@ -1,0 +1,6 @@
+# Per-service Railway config lives in:
+# - infrastructure/railway/api.json
+# - infrastructure/railway/worker.json
+#
+# Do not apply a single Dockerfile to every Railway service: the worker
+# must use infrastructure/docker/worker.Dockerfile, not the API image.

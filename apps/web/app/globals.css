@@ -1,0 +1,170 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --kb-paper: #f7f5f0;
+  --kb-panel: #ffffff;
+  --kb-recessed: #ece8df;
+  --kb-zebra: #faf9f6;
+  --kb-rule: #ddd8ce;
+  --kb-ink: #1c1917;
+  --kb-ink-muted: #57534e;
+
+  --kb-four: #1d4ed8;
+  --kb-six: #15803d;
+  --kb-six-live: #16a34a;
+  --kb-wicket: #b91c1c;
+  --kb-wicket-hover: #991b1b;
+  --kb-extra: #b45309;
+
+  --kb-success-soft: #f0fdf4;
+  --kb-success-border: #86efac;
+  --kb-success-ink: #166534;
+
+  --kb-info-soft: #eff6ff;
+  --kb-info-border: #bfdbfe;
+  --kb-info-ink: #1e40af;
+
+  --kb-warning-soft: #fffbeb;
+  --kb-warning-border: #fcd34d;
+  --kb-warning-ink: #92400e;
+
+  --kb-danger-soft: #fef2f2;
+  --kb-danger-border: #fca5a5;
+  --kb-danger-ink: #991b1b;
+}
+
+body {
+  background-color: var(--kb-paper);
+  color: var(--kb-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.telemetry-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Subtle editorial scrollbars */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #c9c3b8 transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: #c9c3b8;
+  border-radius: 3px;
+}
+
+/* --- Purposeful, Physical Data-Driven Motion (150ms–300ms) --- */
+
+@keyframes rowFlashNeutral {
+  0% {
+    background-color: #ece8df;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes rowFlashFour {
+  0% {
+    background-color: rgba(29, 78, 216, 0.12);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes rowFlashSix {
+  0% {
+    background-color: rgba(21, 128, 61, 0.12);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes rowFlashWicket {
+  0% {
+    background-color: rgba(185, 28, 28, 0.12);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.row-flash-neutral {
+  animation: rowFlashNeutral 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+.row-flash-four {
+  animation: rowFlashFour 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+.row-flash-six {
+  animation: rowFlashSix 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+.row-flash-wicket {
+  animation: rowFlashWicket 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes scoreFlash {
+  0% {
+    color: #15803d;
+  }
+  100% {
+    color: #1c1917;
+  }
+}
+
+.score-flash {
+  animation: scoreFlash 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes tileSnapIn {
+  0% {
+    transform: scale(0.88);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.tile-snap-in {
+  animation: tileSnapIn 150ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes commentaryFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.commentary-fade-in {
+  animation: commentaryFadeIn 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-flash-neutral,
+  .row-flash-four,
+  .row-flash-six,
+  .row-flash-wicket,
+  .score-flash,
+  .tile-snap-in,
+  .commentary-fade-in {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "timestamp": "2026-12-24T08:07:18.607Z",
+  "vus": 50,
+  "chaosReconnectVus": 10,
+  "durationMs": 45000,
+  "simulatorIntervalMs": 1500,
+  "latencyMs": {
+    "p50": 30,
+    "p95": 182,
+    "p99": 216.8800000000001,
+    "max": 220,
+    "avg": 60.87420042643923
+  },
+  "counters": {
+    "liveBallsReceived": 1407,
+    "replayedBallsReceived": 43,
+    "sequenceGaps": 0,
+    "outOfOrderEvents": 0,
+    "duplicateEvents": 0,
+    "wsConnectFailures": 0,
+    "replayMissingEvents": 0
+  },
+  "thresholdsPassed": true
+}
