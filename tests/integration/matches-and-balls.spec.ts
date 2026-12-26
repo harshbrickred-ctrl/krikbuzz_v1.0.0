@@ -66,6 +66,22 @@ describe('M2: Match & Ball Read APIs (Integration)', () => {
     expect(missing.body.code).toBe('MATCH_NOT_FOUND');
   });
 
+  it('GET /api/matches/:id/squad returns both XIs with roles, captain, and vice-captain', async () => {
+    const res = await request(app.getHttpServer()).get('/api/matches/demo/squad').expect(200);
+    expect(res.body.matchId).toBe('demo');
+    expect(res.body.homeTeam.players).toHaveLength(11);
+    expect(res.body.awayTeam.players).toHaveLength(11);
+    expect(res.body.homeTeam.captain?.name).toBe('Rohit Sharma');
+    expect(res.body.homeTeam.viceCaptain?.name).toBe('Hardik Pandya');
+    expect(res.body.awayTeam.captain?.name).toBe('Pat Cummins');
+    expect(res.body.awayTeam.viceCaptain?.name).toBe('Travis Head');
+    expect(res.body.homeTeam.players[0]).toMatchObject({
+      name: 'Rohit Sharma',
+      playerRole: 'BAT',
+      isCaptain: true,
+    });
+  });
+
   it('GET /api/matches/demo/balls validates ?since= parameter cleanly', async () => {
     const missingSince = await request(app.getHttpServer())
       .get('/api/matches/demo/balls')

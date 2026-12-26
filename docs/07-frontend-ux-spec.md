@@ -27,7 +27,7 @@ Krikbuzz Live MUST look and feel like a **polished consumer sports product** (br
 | `/login` | Login | Guest | Email/password sign-in form, validation, error alert, redirect to Matches (`/`). |
 | `/signup` | Signup | Guest | Name/email/password registration (no role selector), validation, auto-login redirect to Matches (`/`). |
 | `/matches/[id]` | **Match Centre** | Fan / Admin (Guest sees read-only snapshot + sign-in prompt for live WS/interactions) | Primary screen: Sticky Scoreboard, Current Over strip, Live Scorecard, Ball-by-Ball Commentary Feed, Predictions, Leaderboard, Fan Chat, Ask the Match, Innings Summary banner. |
-| `/admin` | Admin Match Control | Admin (`role === "admin"`; server still enforces RBAC) | Start/Stop/Reset `demo` simulation, adjust delivery cadence (`500–3000ms`), view live `/api/metrics` telemetry. |
+| `/admin` | Admin Match Control | Admin (`role === "admin"`; server still enforces RBAC) | Start/Stop/Reset `demo` simulation, adjust delivery cadence (`500–3000ms`), create teams with Captain and Vice Captain, view live `/api/metrics` telemetry. |
 
 ### Folder Structure
 ```text
@@ -69,20 +69,24 @@ apps/web/
 
 ### Mobile Hierarchy (`< 1024px`)
 1. **Top Status Bar**: Brand + Match title (`IND vs AUS`) + Connection pill (`LIVE` green dot | `RECONNECTING...` amber | `OFFLINE` red).
-2. **Sticky Live Scoreboard**:
-   - Batting team + `156/4` (`aria-live="polite"`) · `OVERS 18.3` · `CRR 8.43` · Target/RRR in Innings 2.
-   - Active batters mini-strip (`Virat Kohli* 56(32)`, `Hardik Pandya 21(14)`), partnership (`Partnership 66(46)`), innings-2 chase prompt (`India need 9 runs in 17 balls`), and current bowler.
-   - **Current Over Ball Strip**: Chips for each delivery in current over (`1`, `4`, `Wd`, `0`, `6`, `W`).
-3. **Interactive Tab Bar** (`role="tablist"` with keyboard ArrowLeft/ArrowRight navigation):
-   - **Commentary**: Reverse-chronological ball-by-ball feed (newest `seq` at top) showing display labels such as `0.1` (stored over remains 1-indexed), outcome pill, batter/bowler, and AI commentary line (with subtle shimmer placeholder while `commentary === null`, seamlessly patched in place when `commentary_update` arrives). Innings Summary is not shown on the Commentary tab.
-   - **Scorecard**: Full batting XI (yet-to-bat rows), extras row, and bowling table (`O`, `M`, `R`, `W`, `NB`, `WD`, Econ) for Innings 1 & Innings 2 + G2 Innings Summary card when completed.
-   - **Predict**: Shows next open over (`Over N`), bucket buttons (`0–5`, `6–10`, `11+`), explicit `LOCKED` badge once delivery #1 of that over arrives, and user's past prediction points (`+10 Exact`, `+3 Adjacent`, `0 Miss`).
+2. **Sticky Live Scoreboard** (broadcast scan order):
+   - Quiet header: match title (`h1`), `T20 · Innings 1 · venue`, icon-only wicket-alert toggle, and connection pill (`LIVE` | `SYNCING` | `RECONNECTING` | `OFFLINE`).
+   - Hero score: batting team code, large `156/4` (`aria-live="polite"`), overs `18.3 ov`, with a right-side cluster for `CRR 8.43` and, in Innings 2, `Target` / `RRR`.
+   - Crease: striker `*` and non-striker with `runs (balls)`, partnership (`Partnership 66 (46)`), and current bowler on the right.
+   - Innings 2 chase prompt (`India need 9 runs in 17 balls`). Completed matches show `resultText`. Scheduled matches show `"Match hasn't started yet"`.
+   - **This over** ball strip: chips for each delivery (`1`, `4`, `Wd`, `0`, `6`, `W`) plus blank wells for remaining legal balls. Hidden after the match is completed.
+3. **Match Centre chrome**: A single `Matches` back link sits above the sticky scoreboard. The match title is not repeated in the breadcrumb.
+4. **Interactive Tab Bar** (`role="tablist"` with keyboard ArrowLeft/ArrowRight navigation): quieter text tabs; icons appear from `sm` upward; count badges only on **Commentary** and **Chat**.
+   - **Commentary**: Reverse-chronological ball-by-ball feed (newest `seq` at top) showing display labels such as `0.1` (stored over remains 1-indexed), outcome pill, batter/bowler, and AI commentary line (with subtle shimmer placeholder while `commentary === null`, seamlessly patched in place when `commentary_update` arrives). No second commentary header under the tab. Innings Summary is not shown on the Commentary tab.
+   - **Scorecard**: Batting table for players who have come in, a sequential **Yet to Bat** list for the remaining XI, extras row, and bowling table (`O`, `M`, `R`, `W`, `NB`, `WD`, Econ) for Innings 1 & Innings 2 + G2 Innings Summary card when completed.
+   - **Squad**: Full playing XI for both teams in batting order, each player's role, and clearly marked Captain and Vice Captain.
+   - **Predict**: Leads with `Predict Over N`, scoring chips (`+10 exact`, `+3 adjacent`, `0 miss`), bucket buttons (`0–5`, `6–10`, `11+`), and one status line for open / picked / current-over locked. History lists over, pick, actual runs, and points (`+10 Exact`, `+3 Adjacent`, `0 Miss`).
    - **Leaderboard**: Rank, initials avatar, name, total points, exact/total predictions, highlighted current user row.
    - **Chat**: Match chat stream, character counter (`0/500`), explicit inline error banners for HTTP `422` ("Message violates community guidelines"), HTTP `429` (cooldown countdown from `Retry-After`), and HTTP `503`.
    - **Ask AI**: Question input + clickable quick prompts ("Who is the top scorer?", "Current run rate?", "Runs in previous over?", "How many sixes?"), grounded badge + verified data chips, and optional microphone button (Bonus Voice Ask).
 
 ### Desktop Layout (`>= 1024px`)
-- **Left Column (~60%)**: Sticky Scoreboard + Current Over Strip + tabbed `[Commentary | Scorecard | Innings Summary]`.
+- **Left Column (~60%)**: Sticky Scoreboard + Current Over Strip + tabbed `[Commentary | Scorecard | Squad | Innings Summary]`.
 - **Right Column (~40%)**: Tabbed interactive hub `[Predict | Chat | Ask AI | Leaderboard]` visible side-by-side with live commentary.
 
 ---

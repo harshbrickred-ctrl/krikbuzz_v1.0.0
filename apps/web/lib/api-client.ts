@@ -67,12 +67,20 @@ export class ApiError extends Error {
 
 export type PlayerRoleValue = 'BAT' | 'BOWL' | 'ALL' | 'WK';
 
+export interface TeamLeaderDto {
+  id: string;
+  name: string;
+  battingOrder: number;
+}
+
 export interface TeamPlayerDto {
   id: string;
   name: string;
   playerRole: PlayerRoleValue;
   battingOrder: number;
   isBowler: boolean;
+  isCaptain: boolean;
+  isViceCaptain: boolean;
 }
 
 export interface TeamDetailDto {
@@ -82,6 +90,8 @@ export interface TeamDetailDto {
   createdAt: string;
   playerCount: number;
   bowlerCount: number;
+  captain: TeamLeaderDto | null;
+  viceCaptain: TeamLeaderDto | null;
   players: TeamPlayerDto[];
 }
 
@@ -96,6 +106,20 @@ export interface CreateTeamRequestDto {
   code: string;
   name: string;
   players: PlayerInputDto[];
+  captainBattingOrder: number;
+  viceCaptainBattingOrder: number;
+}
+
+export interface UpdateTeamSquadRequestDto {
+  players: PlayerInputDto[];
+  captainBattingOrder: number;
+  viceCaptainBattingOrder: number;
+}
+
+export interface MatchSquadDto {
+  matchId: string;
+  homeTeam: TeamDetailDto;
+  awayTeam: TeamDetailDto;
 }
 
 export interface CreateMatchRequestDto {
@@ -426,11 +450,11 @@ export const apiClient = {
       body: input,
     });
   },
-  updateTeamSquad(teamId: string, token: string, players: PlayerInputDto[]) {
+  updateTeamSquad(teamId: string, token: string, input: UpdateTeamSquadRequestDto) {
     return apiFetch<TeamDetailDto>(`/api/teams/${encodeURIComponent(teamId)}/squad`, {
       method: 'PUT',
       token,
-      body: { players },
+      body: input,
     });
   },
 
@@ -463,6 +487,9 @@ export const apiClient = {
   },
   getMatchScorecard(matchId: string) {
     return apiFetch<MatchScorecardDto>(`/api/matches/${encodeURIComponent(matchId)}/scorecard`);
+  },
+  getMatchSquad(matchId: string) {
+    return apiFetch<MatchSquadDto>(`/api/matches/${encodeURIComponent(matchId)}/squad`);
   },
   getBallsSince(matchId: string, since: number) {
     return apiFetch<{

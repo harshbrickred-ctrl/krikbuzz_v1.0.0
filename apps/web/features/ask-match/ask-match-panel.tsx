@@ -126,16 +126,13 @@ export function AskMatchPanel({
   return (
     <div className="divide-y divide-rule">
       <div className="space-y-3.5 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-display text-base font-bold tracking-tight text-ink sm:text-lg">
-              Ask the Match
-            </h2>
-            <p className="text-xs text-inkMuted">
-              Queries run directly against PostgreSQL match tables and are verified numerically.
-            </p>
-          </div>
-          <Badge tone="live">SQL-Verified</Badge>
+        <div>
+          <h2 className="font-display text-base font-semibold tracking-tight text-ink">
+            Ask the Match
+          </h2>
+          <p className="mt-0.5 text-xs text-inkMuted">
+            Ask about scores, players, and the current match. Answers are checked against live data.
+          </p>
         </div>
 
         {!token ? (
@@ -158,7 +155,7 @@ export function AskMatchPanel({
                   type="button"
                   disabled={loading}
                   onClick={() => void submitQuestion(prompt)}
-                  className="rounded border border-rule bg-paper px-2.5 py-1 text-[11px] font-medium text-inkMuted transition-colors hover:border-ink hover:text-ink active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion disabled:opacity-50"
+                  className="rounded-full border border-rule bg-paper px-2.5 py-1 text-xs font-medium text-inkMuted transition-colors hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion disabled:opacity-50"
                 >
                   {prompt}
                 </button>
@@ -219,7 +216,7 @@ export function AskMatchPanel({
                   <p className="text-xs font-medium text-inkMuted">&ldquo;{item.question}&rdquo;</p>
                   <div className="flex items-center gap-1.5">
                     <Badge tone={item.grounded ? 'live' : 'amber'}>
-                      {item.grounded ? `Verified · #${item.asOfSeq}` : 'Insufficient Data'}
+                      {item.grounded ? 'Verified' : 'Not enough data'}
                     </Badge>
                     {ttsSupported && (
                       <button
@@ -243,7 +240,7 @@ export function AskMatchPanel({
                       .map(([k, v]) => (
                         <span
                           key={k}
-                          className="telemetry-num rounded border border-rule bg-recessed px-2 py-0.5 font-mono text-[10px] font-medium text-ink"
+                          className="telemetry-num rounded-full bg-recessed px-2 py-0.5 font-mono text-[10px] font-medium text-ink"
                         >
                           {k}: <strong>{String(v)}</strong>
                         </span>

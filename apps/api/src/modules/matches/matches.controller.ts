@@ -97,6 +97,11 @@ export class MatchesController {
     return this.matchesService.getMatchScorecard(idOrSlug);
   }
 
+  @Get(':id/squad')
+  getMatchSquad(@Param('id') idOrSlug: string) {
+    return this.matchesService.getMatchSquad(idOrSlug);
+  }
+
   @Post(':id/simulate')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard, RolesGuard)

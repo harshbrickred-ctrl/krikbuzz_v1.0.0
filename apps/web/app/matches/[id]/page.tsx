@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  ChevronRight,
   ClipboardList,
   Database,
   FileText,
@@ -10,6 +9,7 @@ import {
   Radio,
   Target,
   Trophy,
+  Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -31,14 +31,15 @@ import { PredictionsPanel } from '../../../features/predictions/predictions-pane
 import { BallFeed } from '../../../features/scoreboard/ball-feed';
 import { InningsSummaryCard } from '../../../features/scoreboard/innings-summary-card';
 import { LiveScorecard } from '../../../features/scoreboard/live-scorecard';
+import { MatchSquad } from '../../../features/scoreboard/match-squad';
 import { StickyScoreboard } from '../../../features/scoreboard/sticky-scoreboard';
 import { useMatchWebSocket } from '../../../hooks/useMatchWebSocket';
 import { useOfflineScorecard } from '../../../hooks/useOfflineScorecard';
 import { useWicketNotification } from '../../../hooks/useWicketNotification';
 import type { ChatMessageDto, MatchScorecardDto } from '../../../lib/api-client';
 
-type MobileTab = 'commentary' | 'scorecard' | 'predict' | 'leaderboard' | 'chat' | 'ask';
-type DesktopLeftTab = 'commentary' | 'scorecard' | 'summary';
+type MobileTab = 'commentary' | 'scorecard' | 'squad' | 'predict' | 'leaderboard' | 'chat' | 'ask';
+type DesktopLeftTab = 'commentary' | 'scorecard' | 'squad' | 'summary';
 type DesktopRightTab = 'predict' | 'chat' | 'ask' | 'leaderboard';
 
 export default function MatchCentrePage() {
@@ -123,12 +124,37 @@ export default function MatchCentrePage() {
     return (
       <div className="space-y-4">
         <Card className="space-y-3 p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-3.5 w-44" />
-            <Skeleton className="h-5 w-16" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="space-y-1.5">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-3 w-52" />
+            </div>
+            <Skeleton className="h-6 w-14 rounded-full" />
           </div>
-          <Skeleton className="h-10 w-56" />
-          <Skeleton className="h-6 w-full" />
+          <div className="flex items-end justify-between gap-4">
+            <div className="space-y-2">
+              <Skeleton className="h-3 w-10" />
+              <Skeleton className="h-12 w-36" />
+            </div>
+            <Skeleton className="h-8 w-20" />
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4">
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="h-3 w-28" />
+            </div>
+            <Skeleton className="h-8 w-24" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-3 w-14" />
+            <Skeleton className="h-6 w-6" />
+            <Skeleton className="h-6 w-6" />
+            <Skeleton className="h-6 w-6" />
+            <Skeleton className="h-6 w-6" />
+            <Skeleton className="h-6 w-6" />
+            <Skeleton className="h-6 w-6" />
+          </div>
         </Card>
         <div className="grid gap-4 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-7">
@@ -161,6 +187,11 @@ export default function MatchCentrePage() {
       icon: <ClipboardList strokeWidth={1.5} className="h-[15px] w-[15px]" />,
     },
     {
+      id: 'squad' as const,
+      label: 'Squad',
+      icon: <Users strokeWidth={1.5} className="h-[15px] w-[15px]" />,
+    },
+    {
       id: 'predict' as const,
       label: 'Predict',
       icon: <Target strokeWidth={1.5} className="h-[15px] w-[15px]" />,
@@ -168,7 +199,6 @@ export default function MatchCentrePage() {
     {
       id: 'leaderboard' as const,
       label: 'Ranks',
-      badge: state.leaderboard.length,
       icon: <Trophy strokeWidth={1.5} className="h-[15px] w-[15px]" />,
     },
     {
@@ -197,9 +227,13 @@ export default function MatchCentrePage() {
       icon: <ClipboardList strokeWidth={1.5} className="h-[15px] w-[15px]" />,
     },
     {
+      id: 'squad' as const,
+      label: 'Squad',
+      icon: <Users strokeWidth={1.5} className="h-[15px] w-[15px]" />,
+    },
+    {
       id: 'summary' as const,
       label: 'Innings Summary',
-      badge: state.summaries.length,
       icon: <FileText strokeWidth={1.5} className="h-[15px] w-[15px]" />,
     },
   ];
@@ -224,7 +258,6 @@ export default function MatchCentrePage() {
     {
       id: 'leaderboard' as const,
       label: 'Leaderboard',
-      badge: state.leaderboard.length,
       icon: <Trophy strokeWidth={1.5} className="h-[15px] w-[15px]" />,
     },
   ];
@@ -286,15 +319,13 @@ export default function MatchCentrePage() {
         />
       )}
 
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-inkMuted">
+      <nav aria-label="Breadcrumb" className="text-xs text-inkMuted">
         <Link
           href="/"
           className="font-medium transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion"
         >
           Matches
         </Link>
-        <ChevronRight strokeWidth={1.5} className="h-3.5 w-3.5 text-inkMuted/60" aria-hidden="true" />
-        <span className="truncate font-medium text-ink">{state.match.title}</span>
       </nav>
 
       <StickyScoreboard
@@ -344,6 +375,7 @@ export default function MatchCentrePage() {
                 />
               </div>
             )}
+            {mobileTab === 'squad' && <MatchSquad matchId={matchId} />}
             {mobileTab === 'predict' && predictionsNode}
             {mobileTab === 'leaderboard' && leaderboardNode}
             {mobileTab === 'chat' && chatNode}
@@ -383,6 +415,7 @@ export default function MatchCentrePage() {
                 onScorecardLoaded={handleScorecardLoaded}
               />
             )}
+            {desktopLeftTab === 'squad' && <MatchSquad matchId={matchId} />}
             {desktopLeftTab === 'summary' && (
               <div className="p-4">
                 <InningsSummaryCard summaries={state.summaries} />

@@ -1,7 +1,7 @@
 'use client';
 
 import type { PredictionBucketValue } from '@krikbuzz/shared-types';
-import { Check, Lock, LogIn, RefreshCw } from 'lucide-react';
+import { LogIn, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -67,7 +67,18 @@ export function PredictionsPanel({
       )
     : null;
 
+  useEffect(() => {
+    setSuccessMsg(null);
+  }, [targetOver, currentInnings]);
+
   const isCurrentOverLocked = currentOverDeliveriesCount > 0;
+  const statusLine = existingForTarget
+    ? `Picked ${existingForTarget.bucket} for Over ${targetOver}`
+    : isCurrentOverLocked && targetOver
+      ? `Over ${currentOverNumber} is locked · Predict Over ${targetOver}`
+      : targetOver
+        ? `Over ${targetOver} is open`
+        : null;
 
   const handlePredict = async (bucket: PredictionBucketValue) => {
     if (!token || !targetOver) return;
@@ -86,7 +97,7 @@ export function PredictionsPanel({
         ),
         created,
       ]);
-      setSuccessMsg(`Locked in "${bucket}" for Over ${targetOver} (Innings ${currentInnings}).`);
+      setSuccessMsg(`Picked ${bucket} for Over ${targetOver}.`);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -100,30 +111,25 @@ export function PredictionsPanel({
 
   return (
     <div className="divide-y divide-rule">
-      {/* Over Prediction Selector */}
       <div className="p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="font-display text-base font-bold tracking-tight text-ink sm:text-lg">
-              Predict Next Over Runs
-            </h2>
-            <p className="mt-0.5 text-xs text-inkMuted">
-              Exact: <strong className="font-mono text-pavilion">+10</strong> · Adjacent:{' '}
-              <strong className="font-mono text-boundary">+3</strong> · Miss:{' '}
-              <span className="font-mono">0</span>
-            </p>
-          </div>
-          {isCurrentOverLocked && (
-            <Badge tone="amber">
-              <Lock strokeWidth={1.5} className="h-3 w-3" aria-hidden="true" />
-              Over {currentOverNumber} LOCKED
-            </Badge>
-          )}
+        <h2 className="font-display text-lg font-semibold tracking-tight text-ink">
+          {targetOver ? `Predict Over ${targetOver}` : 'Predict next over'}
+        </h2>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-successSoft px-2 py-0.5 text-[11px] font-medium text-successInk">
+            +10 exact
+          </span>
+          <span className="rounded-full bg-infoSoft px-2 py-0.5 text-[11px] font-medium text-infoInk">
+            +3 adjacent
+          </span>
+          <span className="rounded-full bg-recessed px-2 py-0.5 text-[11px] font-medium text-inkMuted">
+            0 miss
+          </span>
         </div>
 
         {!token ? (
-          <div className="mt-4 rounded border border-rule bg-paper p-4 text-center">
-            <p className="text-xs text-inkMuted">
+          <div className="mt-4 rounded-md border border-rule bg-paper p-4 text-center">
+            <p className="text-sm text-inkMuted">
               Sign in to lock in over predictions and climb the live leaderboard.
             </p>
             <Link
@@ -135,27 +141,15 @@ export function PredictionsPanel({
             </Link>
           </div>
         ) : targetOver === null ? (
-          <div className="mt-4 rounded border border-rule bg-paper p-4 text-center text-xs text-inkMuted">
-            No open overs remaining in this innings.
-          </div>
+          <p className="mt-4 text-sm text-inkMuted">No open overs remaining in this innings.</p>
         ) : (
           <div className="mt-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted">
-                INN {currentInnings} · OVER {targetOver}
-              </span>
-              {existingForTarget ? (
-                <Badge tone="live">
-                  <Check strokeWidth={1.5} className="h-3 w-3" aria-hidden="true" />
-                  Picked {existingForTarget.bucket}
-                </Badge>
-              ) : (
-                <Badge tone="blue">OPEN</Badge>
-              )}
-            </div>
+            {statusLine ? <p className="text-sm text-inkMuted">{statusLine}</p> : null}
 
             {error && <AlertBanner tone="error" message={error} />}
-            {successMsg && <AlertBanner tone="success" role="status" message={successMsg} />}
+            {successMsg && !existingForTarget ? (
+              <AlertBanner tone="success" role="status" message={successMsg} />
+            ) : null}
 
             <div className="grid grid-cols-3 gap-2">
               {BUCKETS.map((b) => {
@@ -168,16 +162,16 @@ export function PredictionsPanel({
                     disabled={Boolean(existingForTarget) || submittingBucket !== null}
                     onClick={() => void handlePredict(b.value)}
                     className={cn(
-                      'flex flex-col items-center rounded border px-3 py-3 text-center transition-colors duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion disabled:cursor-not-allowed disabled:active:translate-y-0',
+                      'flex flex-col items-center rounded-md border px-3 py-3.5 text-center transition-colors duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion disabled:cursor-not-allowed disabled:active:translate-y-0',
                       isSelected
                         ? 'border-pavilion bg-successSoft text-pavilion'
-                        : 'border-rule bg-paper text-ink hover:border-ink hover:bg-recessed disabled:opacity-50',
+                        : 'border-rule bg-panel text-ink hover:border-ink hover:bg-recessed disabled:opacity-50',
                     )}
                   >
                     <span className="telemetry-num font-display text-2xl font-bold leading-none">
                       {isPending ? '...' : b.label}
                     </span>
-                    <span className="mt-1 text-[11px] text-inkMuted">{b.hint}</span>
+                    <span className="mt-1.5 text-[11px] text-inkMuted">{b.hint}</span>
                   </button>
                 );
               })}
@@ -186,33 +180,35 @@ export function PredictionsPanel({
         )}
       </div>
 
-      {/* Prediction History */}
       {token && (
         <div>
-          <div className="flex items-center justify-between border-b border-rule bg-recessed/60 px-4 py-2">
-            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted">
-              Your Predictions ({predictions.length})
+          <div className="flex items-center justify-between px-4 py-3">
+            <h3 className="text-sm font-semibold text-ink">
+              Your predictions
+              <span className="ml-1.5 font-normal text-inkMuted">({predictions.length})</span>
             </h3>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => void loadMyPredictions()}
               disabled={loading}
+              aria-label="Refresh predictions"
             >
               <RefreshCw strokeWidth={1.5} className="h-[15px] w-[15px]" aria-hidden="true" />
-              Refresh
             </Button>
           </div>
 
           {loading && predictions.length === 0 ? (
-            <div className="space-y-2 p-4">
+            <div className="space-y-2 px-4 pb-4">
               <Skeleton className="h-9 w-full" />
               <Skeleton className="h-9 w-full" />
             </div>
           ) : predictions.length === 0 ? (
-            <div className="px-4 py-6 text-center">
-              <p className="text-xs text-inkMuted">
-                No predictions submitted yet — pick a bucket for Over {targetOver ?? 1} above.
+            <div className="px-4 pb-6">
+              <p className="text-sm text-inkMuted">
+                {targetOver
+                  ? `No predictions yet — pick a bucket for Over ${targetOver}.`
+                  : 'No predictions for this match yet.'}
               </p>
             </div>
           ) : (
@@ -222,17 +218,18 @@ export function PredictionsPanel({
                 return (
                   <li
                     key={p.id}
-                    className="flex items-center justify-between gap-2 px-4 py-2.5 text-xs sm:text-sm"
+                    className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm"
                   >
                     <div>
-                      <p className="font-mono text-xs font-semibold text-ink">
-                        INN {p.innings} · OVER {p.overNumber}
+                      <p className="font-medium text-ink">
+                        Over {p.overNumber}
+                        <span className="ml-1.5 text-xs font-normal text-inkMuted">
+                          Innings {p.innings}
+                        </span>
                       </p>
                       <p className="text-xs text-inkMuted">
-                        Picked <strong className="font-mono text-ink">{p.bucket}</strong>
-                        {p.result
-                          ? ` · Actual ${p.result.actualRuns} (${p.result.actualBucket})`
-                          : ''}
+                        Picked {p.bucket}
+                        {p.result ? ` · Actual ${p.result.actualRuns}` : ''}
                       </p>
                     </div>
                     {p.result ? (

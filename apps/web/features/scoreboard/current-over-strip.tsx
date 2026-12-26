@@ -52,10 +52,8 @@ export function CurrentOverStrip({
   const remainingLegalSlots = Math.max(0, 6 - legalBowled);
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-rule pt-2">
-      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted">
-        OV {overNumber}
-      </span>
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+      <span className="text-[11px] text-inkMuted">This over</span>
       <div
         className="flex flex-wrap items-center gap-1"
         aria-label={`Over ${overNumber} deliveries`}
@@ -66,7 +64,7 @@ export function CurrentOverStrip({
             <span
               key={ball.seq}
               className={cn(
-                'tile-snap-in telemetry-num inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-sm border px-1.5 font-mono text-xs font-semibold leading-none',
+                'tile-snap-in telemetry-num inline-flex h-6 min-w-6 items-center justify-center rounded-sm border px-1.5 font-mono text-[11px] font-semibold leading-none',
                 tile.style,
               )}
             >
@@ -79,10 +77,8 @@ export function CurrentOverStrip({
           <span
             key={`empty-${idx}`}
             aria-hidden="true"
-            className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-sm border border-rule bg-paper font-mono text-xs text-inkMuted/50"
-          >
-            ·
-          </span>
+            className="inline-flex h-6 w-6 items-center justify-center rounded-sm border border-rule/80 bg-paper"
+          />
         ))}
       </div>
     </div>

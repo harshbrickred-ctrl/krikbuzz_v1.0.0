@@ -51,6 +51,74 @@ function createBlankSquad(): PlayerInputDto[] {
   }));
 }
 
+function playerOptionLabel(player: PlayerInputDto): string {
+  const name = player.name.trim() || `Player #${player.battingOrder}`;
+  return `${player.battingOrder}. ${name}`;
+}
+
+function LeadershipSelects({
+  idPrefix,
+  players,
+  captainBattingOrder,
+  viceCaptainBattingOrder,
+  onCaptainChange,
+  onViceCaptainChange,
+}: {
+  idPrefix: string;
+  players: PlayerInputDto[];
+  captainBattingOrder: number;
+  viceCaptainBattingOrder: number;
+  onCaptainChange: (order: number) => void;
+  onViceCaptainChange: (order: number) => void;
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label
+          htmlFor={`${idPrefix}-captain`}
+          className="block font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted"
+        >
+          Captain
+        </label>
+        <select
+          id={`${idPrefix}-captain`}
+          value={captainBattingOrder}
+          onChange={(e) => onCaptainChange(Number(e.target.value))}
+          required
+          className="mt-1.5 h-9 w-full rounded-md border border-rule bg-panel px-2 text-sm text-ink focus:border-ink focus:outline-none"
+        >
+          {players.map((player) => (
+            <option key={`c-${player.battingOrder}`} value={player.battingOrder}>
+              {playerOptionLabel(player)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label
+          htmlFor={`${idPrefix}-vice-captain`}
+          className="block font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted"
+        >
+          Vice Captain
+        </label>
+        <select
+          id={`${idPrefix}-vice-captain`}
+          value={viceCaptainBattingOrder}
+          onChange={(e) => onViceCaptainChange(Number(e.target.value))}
+          required
+          className="mt-1.5 h-9 w-full rounded-md border border-rule bg-panel px-2 text-sm text-ink focus:border-ink focus:outline-none"
+        >
+          {players.map((player) => (
+            <option key={`vc-${player.battingOrder}`} value={player.battingOrder}>
+              {playerOptionLabel(player)}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
 function createSampleSquad(prefix: string): PlayerInputDto[] {
   const clean = prefix.trim() || 'Player';
   const surnames = [
@@ -87,6 +155,8 @@ export function AdminTeamsPanel({
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [players, setPlayers] = useState<PlayerInputDto[]>(() => createBlankSquad());
+  const [captainBattingOrder, setCaptainBattingOrder] = useState(1);
+  const [viceCaptainBattingOrder, setViceCaptainBattingOrder] = useState(2);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -94,8 +164,11 @@ export function AdminTeamsPanel({
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
   const [editPlayers, setEditPlayers] = useState<PlayerInputDto[]>([]);
+  const [editCaptainBattingOrder, setEditCaptainBattingOrder] = useState(1);
+  const [editViceCaptainBattingOrder, setEditViceCaptainBattingOrder] = useState(2);
 
   const bowlerCount = players.filter((p) => p.isBowler).length;
+  const leadersDistinct = captainBattingOrder !== viceCaptainBattingOrder;
 
   const updatePlayerRow = (
     setter: React.Dispatch<React.SetStateAction<PlayerInputDto[]>>,
@@ -117,11 +190,15 @@ export function AdminTeamsPanel({
         code: code.trim().toUpperCase(),
         name: name.trim(),
         players,
+        captainBattingOrder,
+        viceCaptainBattingOrder,
       });
       setFeedback(`Created team ${created.name} (${created.code}) with 11 players.`);
       setCode('');
       setName('');
       setPlayers(createBlankSquad());
+      setCaptainBattingOrder(1);
+      setViceCaptainBattingOrder(2);
       setShowCreate(false);
       await onTeamsChanged();
     } catch (err: unknown) {
@@ -144,6 +221,8 @@ export function AdminTeamsPanel({
         isBowler: p.isBowler,
       })),
     );
+    setEditCaptainBattingOrder(team.captain?.battingOrder ?? 1);
+    setEditViceCaptainBattingOrder(team.viceCaptain?.battingOrder ?? 2);
   };
 
   const handleSaveSquad = async (teamId: string, teamCode: string) => {
@@ -151,7 +230,11 @@ export function AdminTeamsPanel({
     setFeedback(null);
     setSubmitting(true);
     try {
-      await apiClient.updateTeamSquad(teamId, token, editPlayers);
+      await apiClient.updateTeamSquad(teamId, token, {
+        players: editPlayers,
+        captainBattingOrder: editCaptainBattingOrder,
+        viceCaptainBattingOrder: editViceCaptainBattingOrder,
+      });
       setFeedback(`Updated playing XI for ${teamCode}.`);
       setEditingTeamId(null);
       await onTeamsChanged();
@@ -206,7 +289,7 @@ export function AdminTeamsPanel({
                 Create New Team & Playing XI
               </h3>
               <p className="text-xs text-inkMuted">
-                Provide a unique team code, team name, and 11 players (minimum 2 bowlers).
+                Provide a unique team code, team name, 11 players (minimum 2 bowlers), and choose Captain and Vice Captain.
               </p>
             </div>
             <Button
@@ -343,6 +426,21 @@ export function AdminTeamsPanel({
               </div>
             </div>
 
+            <LeadershipSelects
+              idPrefix="create-team"
+              players={players}
+              captainBattingOrder={captainBattingOrder}
+              viceCaptainBattingOrder={viceCaptainBattingOrder}
+              onCaptainChange={setCaptainBattingOrder}
+              onViceCaptainChange={setViceCaptainBattingOrder}
+            />
+            {!leadersDistinct && (
+              <AlertBanner
+                tone="error"
+                message="Captain and Vice Captain must be different players."
+              />
+            )}
+
             <div className="flex flex-wrap items-center justify-end gap-2">
               <Button
                 type="button"
@@ -353,7 +451,12 @@ export function AdminTeamsPanel({
               >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" loading={submitting} disabled={bowlerCount < 2}>
+              <Button
+                type="submit"
+                size="sm"
+                loading={submitting}
+                disabled={bowlerCount < 2 || !leadersDistinct}
+              >
                 Save Team & XI
               </Button>
             </div>
@@ -373,6 +476,7 @@ export function AdminTeamsPanel({
             const isExpanded = expandedTeamId === team.id;
             const isEditing = editingTeamId === team.id;
             const editBowlers = editPlayers.filter((p) => p.isBowler).length;
+            const editLeadersDistinct = editCaptainBattingOrder !== editViceCaptainBattingOrder;
 
             return (
               <Card key={team.id} className="overflow-hidden">
@@ -387,6 +491,9 @@ export function AdminTeamsPanel({
                       </h3>
                       <p className="font-mono text-[11px] text-inkMuted">
                         {team.playerCount} players · {team.bowlerCount} bowlers
+                      </p>
+                      <p className="text-[11px] text-inkMuted">
+                        C {team.captain?.name ?? 'TBC'} · VC {team.viceCaptain?.name ?? 'TBC'}
                       </p>
                     </div>
                   </div>
@@ -497,6 +604,20 @@ export function AdminTeamsPanel({
                             </tbody>
                           </table>
                         </div>
+                        <LeadershipSelects
+                          idPrefix={`edit-team-${team.id}`}
+                          players={editPlayers}
+                          captainBattingOrder={editCaptainBattingOrder}
+                          viceCaptainBattingOrder={editViceCaptainBattingOrder}
+                          onCaptainChange={setEditCaptainBattingOrder}
+                          onViceCaptainChange={setEditViceCaptainBattingOrder}
+                        />
+                        {!editLeadersDistinct && (
+                          <AlertBanner
+                            tone="error"
+                            message="Captain and Vice Captain must be different players."
+                          />
+                        )}
                         <div className="flex justify-end gap-2">
                           <Button
                             variant="ghost"
@@ -509,7 +630,7 @@ export function AdminTeamsPanel({
                           <Button
                             size="sm"
                             loading={submitting}
-                            disabled={editBowlers < 2}
+                            disabled={editBowlers < 2 || !editLeadersDistinct}
                             onClick={() => void handleSaveSquad(team.id, team.code)}
                           >
                             Save Squad
@@ -531,6 +652,8 @@ export function AdminTeamsPanel({
                             </span>
                             <span className="ml-2 shrink-0 font-mono text-[10px] font-semibold uppercase text-inkMuted">
                               {p.playerRole}
+                              {p.isCaptain ? ' · C' : ''}
+                              {p.isViceCaptain ? ' · VC' : ''}
                               {p.isBowler ? ' · BOWL' : ''}
                             </span>
                           </div>

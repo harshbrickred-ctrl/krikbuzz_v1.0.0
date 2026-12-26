@@ -19,28 +19,23 @@ export function LeaderboardPanel({
 }) {
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-recessed/60 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-3">
         <div>
-          <h2 className="font-display text-base font-bold tracking-tight text-ink">
-            Live Match Leaderboard
+          <h2 className="font-display text-base font-semibold tracking-tight text-ink">
+            Leaderboard
           </h2>
-          <p className="text-[11px] text-inkMuted">
-            Ranked by total points, exact picks, then earliest score
-          </p>
+          <p className="text-[11px] text-inkMuted">Points, then exact picks, then earliest score</p>
         </div>
         {lastScoredOver && (
           <Badge tone="live">
-            Ov {lastScoredOver.over}: {lastScoredOver.actualRuns} ({lastScoredOver.actualBucket})
+            Over {lastScoredOver.over}: {lastScoredOver.actualRuns} ({lastScoredOver.actualBucket})
           </Badge>
         )}
       </div>
 
       {entries.length === 0 ? (
         <div className="px-6 py-10 text-center">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted">
-            Standings
-          </p>
-          <p className="mt-1 text-sm font-semibold text-ink">
+          <p className="text-sm text-inkMuted">
             No predictions scored yet — predict the next over to join the leaderboard.
           </p>
         </div>

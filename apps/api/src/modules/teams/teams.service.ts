@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -6,9 +7,35 @@ import {
 import { MatchStatus, PlayerRole, Prisma } from '@prisma/client';
 import type { CreateTeamInput, UpdateTeamSquadInput } from '@krikbuzz/validation';
 import { PrismaService } from '../../database/prisma.service';
+import { serializeTeam, TEAM_SQUAD_INCLUDE } from './team-serialize';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function resolveLeaders(
+  players: Array<{ id: string; battingOrder: number }>,
+  captainBattingOrder: number,
+  viceCaptainBattingOrder: number,
+) {
+  const captain = players.find((p) => p.battingOrder === captainBattingOrder);
+  const viceCaptain = players.find((p) => p.battingOrder === viceCaptainBattingOrder);
+
+  if (!captain || !viceCaptain) {
+    throw new BadRequestException({
+      code: 'VALIDATION_ERROR',
+      message: 'Captain and vice-captain must be players in the squad.',
+    });
+  }
+
+  if (captain.id === viceCaptain.id) {
+    throw new BadRequestException({
+      code: 'VALIDATION_ERROR',
+      message: 'Captain and vice-captain must be different players.',
+    });
+  }
+
+  return { captainId: captain.id, viceCaptainId: viceCaptain.id };
+}
 
 @Injectable()
 export class TeamsService {
@@ -17,30 +44,11 @@ export class TeamsService {
   async listTeams() {
     const teams = await this.prisma.team.findMany({
       orderBy: { createdAt: 'asc' },
-      include: {
-        players: {
-          orderBy: { battingOrder: 'asc' },
-          select: {
-            id: true,
-            name: true,
-            playerRole: true,
-            battingOrder: true,
-            isBowler: true,
-          },
-        },
-      },
+      include: TEAM_SQUAD_INCLUDE,
     });
 
     return {
-      teams: teams.map((team) => ({
-        id: team.id,
-        code: team.code,
-        name: team.name,
-        createdAt: team.createdAt.toISOString(),
-        playerCount: team.players.length,
-        bowlerCount: team.players.filter((p) => p.isBowler).length,
-        players: team.players,
-      })),
+      teams: teams.map((team) => serializeTeam(team)),
     };
   }
 
@@ -74,29 +82,25 @@ export class TeamsService {
           },
           include: {
             players: {
-              orderBy: { battingOrder: 'asc' },
-              select: {
-                id: true,
-                name: true,
-                playerRole: true,
-                battingOrder: true,
-                isBowler: true,
-              },
+              select: { id: true, battingOrder: true },
             },
           },
         });
-        return team;
+
+        const leaders = resolveLeaders(
+          team.players,
+          input.captainBattingOrder,
+          input.viceCaptainBattingOrder,
+        );
+
+        return tx.team.update({
+          where: { id: team.id },
+          data: leaders,
+          include: TEAM_SQUAD_INCLUDE,
+        });
       });
 
-      return {
-        id: created.id,
-        code: created.code,
-        name: created.name,
-        createdAt: created.createdAt.toISOString(),
-        playerCount: created.players.length,
-        bowlerCount: created.players.filter((p) => p.isBowler).length,
-        players: created.players,
-      };
+      return serializeTeam(created);
     } catch (err: unknown) {
       if (
         err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -121,7 +125,7 @@ export class TeamsService {
 
     const team = await this.prisma.team.findUnique({
       where: { id: teamId },
-      select: { id: true, code: true, name: true, createdAt: true },
+      select: { id: true, code: true },
     });
 
     if (!team) {
@@ -153,7 +157,7 @@ export class TeamsService {
       });
     }
 
-    const players = await this.prisma.$transaction(async (tx) => {
+    const updated = await this.prisma.$transaction(async (tx) => {
       for (const p of input.players) {
         await tx.player.upsert({
           where: {
@@ -177,27 +181,23 @@ export class TeamsService {
         });
       }
 
-      return tx.player.findMany({
+      const players = await tx.player.findMany({
         where: { teamId: team.id },
-        orderBy: { battingOrder: 'asc' },
-        select: {
-          id: true,
-          name: true,
-          playerRole: true,
-          battingOrder: true,
-          isBowler: true,
-        },
+        select: { id: true, battingOrder: true },
+      });
+      const leaders = resolveLeaders(
+        players,
+        input.captainBattingOrder,
+        input.viceCaptainBattingOrder,
+      );
+
+      return tx.team.update({
+        where: { id: team.id },
+        data: leaders,
+        include: TEAM_SQUAD_INCLUDE,
       });
     });
 
-    return {
-      id: team.id,
-      code: team.code,
-      name: team.name,
-      createdAt: team.createdAt.toISOString(),
-      playerCount: players.length,
-      bowlerCount: players.filter((p) => p.isBowler).length,
-      players,
-    };
+    return serializeTeam(updated);
   }
 }

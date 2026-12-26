@@ -3,7 +3,7 @@
 import { LogIn, Send } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AlertBanner, Badge, Button, buttonStyles } from '../../components/ui/primitives';
+import { AlertBanner, Button, buttonStyles } from '../../components/ui/primitives';
 import { apiClient, ApiError, type ChatMessageDto } from '../../lib/api-client';
 
 const MAX_CHAT_CHARS = 500;
@@ -111,14 +111,9 @@ export function FanChatPanel({
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-recessed/60 px-4 py-2.5">
-        <div>
-          <h2 className="font-display text-base font-bold tracking-tight text-ink">
-            Live Fan Chat
-          </h2>
-          <p className="text-[11px] text-inkMuted">Max 5 messages per 10 seconds</p>
-        </div>
-        <Badge tone="live">Moderated</Badge>
+      <div className="border-b border-rule px-4 py-3">
+        <h2 className="font-display text-base font-semibold tracking-tight text-ink">Fan chat</h2>
+        <p className="text-[11px] text-inkMuted">Messages are moderated before they appear.</p>
       </div>
 
       <div
@@ -127,11 +122,8 @@ export function FanChatPanel({
       >
         {messages.length === 0 ? (
           <div className="px-6 py-10 text-center">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted">
-              Fan Stand
-            </p>
-            <p className="mt-1 text-xs text-inkMuted">
-              No fan messages yet — start cheering for your team.
+            <p className="text-sm text-inkMuted">
+              No messages yet — start cheering for your team.
             </p>
           </div>
         ) : (

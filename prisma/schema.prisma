@@ -90,11 +90,15 @@ model User {
 }
 
 model Team {
-  id        String   @id @default(uuid()) @db.Uuid
-  code      String   @unique @db.VarChar(10)
-  name      String   @db.VarChar(100)
-  createdAt DateTime @default(now()) @map("created_at")
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String   @unique @db.VarChar(10)
+  name          String   @db.VarChar(100)
+  captainId     String?  @unique @map("captain_id") @db.Uuid
+  viceCaptainId String?  @unique @map("vice_captain_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
 
+  captain        Player?        @relation("TeamCaptain", fields: [captainId], references: [id], onDelete: SetNull)
+  viceCaptain    Player?        @relation("TeamViceCaptain", fields: [viceCaptainId], references: [id], onDelete: SetNull)
   players        Player[]
   homeMatches    Match[]        @relation("HomeTeam")
   awayMatches    Match[]        @relation("AwayTeam")
@@ -112,11 +116,13 @@ model Player {
   battingOrder Int        @map("batting_order")
   isBowler     Boolean    @default(false) @map("is_bowler")
 
-  team            Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  strikerBalls    Ball[] @relation("BallStriker")
-  nonStrikerBalls Ball[] @relation("BallNonStriker")
-  bowlerBalls     Ball[] @relation("BallBowler")
-  dismissedBalls  Ball[] @relation("BallDismissed")
+  team              Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  captainedTeam     Team?  @relation("TeamCaptain")
+  viceCaptainedTeam Team?  @relation("TeamViceCaptain")
+  strikerBalls      Ball[] @relation("BallStriker")
+  nonStrikerBalls   Ball[] @relation("BallNonStriker")
+  bowlerBalls       Ball[] @relation("BallBowler")
+  dismissedBalls    Ball[] @relation("BallDismissed")
 
   @@unique([teamId, battingOrder])
   @@index([teamId])

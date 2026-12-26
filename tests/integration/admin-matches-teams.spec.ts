@@ -21,6 +21,16 @@ function makeElevenPlayers(prefix: string) {
   }));
 }
 
+function makeTeamPayload(code: string, name: string, prefix: string) {
+  return {
+    code,
+    name,
+    players: makeElevenPlayers(prefix),
+    captainBattingOrder: 1,
+    viceCaptainBattingOrder: 2,
+  };
+}
+
 describe('Admin Teams, Match Scheduling & Concurrent Simulation', () => {
   let app: INestApplication;
   const prisma = new PrismaClient();
@@ -98,14 +108,17 @@ describe('Admin Teams, Match Scheduling & Concurrent Simulation', () => {
     await request(app.getHttpServer())
       .post('/api/teams')
       .set('Authorization', `Bearer ${fanToken}`)
-      .send({ code, name: 'Unauthorized XI', players: makeElevenPlayers('Unauth') })
+      .send(makeTeamPayload(code, 'Unauthorized XI', 'Unauth'))
       .expect(403);
 
     // Fewer than 11 players -> 400
     await request(app.getHttpServer())
       .post('/api/teams')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ code, name: 'Short XI', players: makeElevenPlayers('Short').slice(0, 5) })
+      .send({
+        ...makeTeamPayload(code, 'Short XI', 'Short'),
+        players: makeElevenPlayers('Short').slice(0, 5),
+      })
       .expect(400);
 
     // Fewer than 2 bowlers -> 400
@@ -113,7 +126,17 @@ describe('Admin Teams, Match Scheduling & Concurrent Simulation', () => {
     await request(app.getHttpServer())
       .post('/api/teams')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ code, name: 'No Bowlers XI', players: noBowlers })
+      .send({ ...makeTeamPayload(code, 'No Bowlers XI', 'NoBowl'), players: noBowlers })
+      .expect(400);
+
+    // Same captain and vice-captain -> 400
+    await request(app.getHttpServer())
+      .post('/api/teams')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        ...makeTeamPayload(code, 'Same Leaders XI', 'Same'),
+        viceCaptainBattingOrder: 1,
+      })
       .expect(400);
   });
 
@@ -125,23 +148,27 @@ describe('Admin Teams, Match Scheduling & Concurrent Simulation', () => {
     const teamARes = await request(app.getHttpServer())
       .post('/api/teams')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ code: codeA, name: `England ${suffix}`, players: makeElevenPlayers('Eng') })
+      .send(makeTeamPayload(codeA, `England ${suffix}`, 'Eng'))
       .expect(201);
     createdTeamIds.push(teamARes.body.id);
     expect(teamARes.body.playerCount).toBe(11);
     expect(teamARes.body.bowlerCount).toBe(6);
+    expect(teamARes.body.captain?.battingOrder).toBe(1);
+    expect(teamARes.body.viceCaptain?.battingOrder).toBe(2);
+    expect(teamARes.body.players[0].isCaptain).toBe(true);
+    expect(teamARes.body.players[1].isViceCaptain).toBe(true);
 
     // Duplicate team code -> 409
     await request(app.getHttpServer())
       .post('/api/teams')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ code: codeA, name: 'Duplicate Team', players: makeElevenPlayers('Dup') })
+      .send(makeTeamPayload(codeA, 'Duplicate Team', 'Dup'))
       .expect(409);
 
     const teamBRes = await request(app.getHttpServer())
       .post('/api/teams')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ code: codeB, name: `New Zealand ${suffix}`, players: makeElevenPlayers('NZ') })
+      .send(makeTeamPayload(codeB, `New Zealand ${suffix}`, 'NZ'))
       .expect(201);
     createdTeamIds.push(teamBRes.body.id);
 
@@ -175,6 +202,16 @@ describe('Admin Teams, Match Scheduling & Concurrent Simulation', () => {
     createdMatchIds.push(match1Res.body.id);
     expect(match1Res.body.status).toBe('SCHEDULED');
     expect(match1Res.body.scoreboard?.battingTeamCode).toBe(codeA);
+
+    const squadRes = await request(app.getHttpServer())
+      .get(`/api/matches/${slug1}/squad`)
+      .expect(200);
+    expect(squadRes.body.homeTeam.players).toHaveLength(11);
+    expect(squadRes.body.awayTeam.players).toHaveLength(11);
+    expect(squadRes.body.homeTeam.captain?.name).toBe('Eng Player 1');
+    expect(squadRes.body.homeTeam.viceCaptain?.name).toBe('Eng Player 2');
+    expect(squadRes.body.awayTeam.captain?.name).toBe('NZ Player 1');
+    expect(squadRes.body.awayTeam.viceCaptain?.name).toBe('NZ Player 2');
 
     // Duplicate slug -> 409
     await request(app.getHttpServer())

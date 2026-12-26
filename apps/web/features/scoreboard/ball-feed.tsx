@@ -67,7 +67,6 @@ const BallRow = memo(function BallRow({ ball }: { ball: BallFeedItemDto }) {
         stamp.flashClass,
       )}
     >
-      {/* Fixed-width monospace over.ball + outcome stamp column */}
       <div className="telemetry-num flex w-12 shrink-0 flex-col items-center gap-1.5 pt-0.5 font-mono">
         <span className="text-xs font-semibold text-inkMuted">
           {formatDeliveryOverBall(ball.over, ball.ball)}
@@ -82,29 +81,18 @@ const BallRow = memo(function BallRow({ ball }: { ball: BallFeedItemDto }) {
         </span>
       </div>
 
-      {/* Editorial commentary column */}
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-xs text-inkMuted">
-            {ball.bowler.name} to{' '}
-            <strong className="font-semibold text-ink">{ball.striker.name}</strong>
-          </p>
-          <span className="telemetry-num font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-inkMuted">
-            INN {ball.innings} · #{ball.seq}
-            {ball.commentary?.source
-              ? ` · ${ball.commentary.source === 'ai' ? 'AI' : 'Verified'}`
-              : ''}
-          </span>
-        </div>
+        <p className="text-xs text-inkMuted">
+          {ball.bowler.name} to{' '}
+          <strong className="font-semibold text-ink">{ball.striker.name}</strong>
+          <span className="ml-2 text-[11px]">Innings {ball.innings}</span>
+        </p>
 
-        {/* Fixed min-height prevents layout shift when commentary_update patches in place */}
         <div className="mt-1 min-h-[2.25rem]">
           {commentaryPending ? (
             <div className="space-y-1.5 pt-0.5" aria-label="Generating AI commentary">
               <Skeleton className="h-3.5 w-11/12" />
-              <span className="block font-mono text-[10px] uppercase tracking-[0.06em] text-inkMuted">
-                Generating commentary...
-              </span>
+              <Skeleton className="h-3.5 w-2/3" />
             </div>
           ) : (
             <p className="commentary-fade-in text-sm leading-relaxed text-ink">
@@ -152,19 +140,9 @@ export function BallFeed({
 
   return (
     <div>
-      <div className="flex items-center justify-between border-b border-rule bg-recessed/60 px-4 py-2">
-        <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted">
-          Ball-by-Ball Commentary
-        </h2>
-        <span className="telemetry-num font-mono text-[11px] font-semibold text-inkMuted">
-          {balls.length} deliveries
-        </span>
-      </div>
-      <div>
-        {balls.map((ball) => (
-          <BallRow key={ball.seq} ball={ball} />
-        ))}
-      </div>
+      {balls.map((ball) => (
+        <BallRow key={ball.seq} ball={ball} />
+      ))}
     </div>
   );
 }

@@ -91,6 +91,8 @@ async function seedTeamWithPlayers(
   code: string,
   name: string,
   roster: SeedPlayer[],
+  captainName: string,
+  viceCaptainName: string,
 ): Promise<{ teamId: string; playersByName: Map<string, string> }> {
   const team = await prisma.team.upsert({
     where: { code },
@@ -123,12 +125,35 @@ async function seedTeamWithPlayers(
     playersByName.set(saved.name, saved.id);
   }
 
+  const captainId = playersByName.get(captainName);
+  const viceCaptainId = playersByName.get(viceCaptainName);
+  if (!captainId || !viceCaptainId) {
+    throw new Error(`Captain or vice-captain missing from ${code} roster.`);
+  }
+
+  await prisma.team.update({
+    where: { id: team.id },
+    data: { captainId, viceCaptainId },
+  });
+
   return { teamId: team.id, playersByName };
 }
 
 async function seedDemoMatch(): Promise<void> {
-  const india = await seedTeamWithPlayers('IND', 'India', INDIA_XI);
-  const australia = await seedTeamWithPlayers('AUS', 'Australia', AUSTRALIA_XI);
+  const india = await seedTeamWithPlayers(
+    'IND',
+    'India',
+    INDIA_XI,
+    'Rohit Sharma',
+    'Hardik Pandya',
+  );
+  const australia = await seedTeamWithPlayers(
+    'AUS',
+    'Australia',
+    AUSTRALIA_XI,
+    'Pat Cummins',
+    'Travis Head',
+  );
 
   const match = await prisma.match.upsert({
     where: { slug: 'demo' },

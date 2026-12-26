@@ -14,6 +14,7 @@ import {
 } from '@krikbuzz/cricket-engine';
 import type { CreateMatchInput, UpdateMatchInput } from '@krikbuzz/validation';
 import { PrismaService } from '../../database/prisma.service';
+import { serializeTeam, TEAM_SQUAD_INCLUDE } from '../teams/team-serialize';
 import { MatchLookupService } from './match-lookup.service';
 
 @Injectable()
@@ -339,6 +340,23 @@ export class MatchesService {
           }
         : null,
       partnership,
+    };
+  }
+
+  async getMatchSquad(idOrSlug: string) {
+    const found = await this.matchLookup.findByIdOrSlug(idOrSlug);
+    const match = await this.prisma.match.findUniqueOrThrow({
+      where: { id: found.id },
+      include: {
+        homeTeam: { include: TEAM_SQUAD_INCLUDE },
+        awayTeam: { include: TEAM_SQUAD_INCLUDE },
+      },
+    });
+
+    return {
+      matchId: match.slug,
+      homeTeam: serializeTeam(match.homeTeam),
+      awayTeam: serializeTeam(match.awayTeam),
     };
   }
 

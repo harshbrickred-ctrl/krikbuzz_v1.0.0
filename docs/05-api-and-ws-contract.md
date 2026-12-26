@@ -350,6 +350,10 @@
 | `GET` | `/api/matches/:id` | Public | Full match metadata, teams, current scoreboard, active batters/bowler with `runs`/`ballsFaced`, and current `partnership` `{ runs, balls }` |
 | `GET` | `/api/matches/:id/state` | Public | Atomic snapshot (`lastSeq`, scoreboard, current crease, partnership, current over deliveries, next open prediction over, last 20 balls, summaries) for initial hydration & PWA offline cache |
 | `GET` | `/api/matches/:id/scorecard` | Public | Full batting XI in `battingOrder` (yet-to-bat rows as `0`/`0`), innings `extras` `{ total, wides, noBalls, byes, legByes }`, and bowling table (`O`, `M`, `R`, `W`, `NB`, `WD`, Econ) |
+| `GET` | `/api/matches/:id/squad` | Public | Both teams' playing XIs with `playerRole`, `isCaptain`, `isViceCaptain`, plus `captain` and `viceCaptain` summaries |
+| `GET` | `/api/teams` | Public | Team registry with 11-player squads, roles, captain, and vice-captain |
+| `POST` | `/api/teams` | Admin | Create a team; body requires 11 players plus `captainBattingOrder` and `viceCaptainBattingOrder` (distinct 1–11) |
+| `PUT` | `/api/teams/:id/squad` | Admin | Replace a team's XI and reassign captain / vice-captain |
 | `GET` | `/api/matches/:id/chat?limit=50&before=:iso` | Public/Fan | Paginated persisted chat history (newest-first page, displayed chronologically) |
 | `GET` | `/api/matches/:id/predictions/me` | Fan | Authenticated user's predictions & scored results for this match |
 | `GET` | `/api/matches/:id/commentary?since=:seq` | Public | Persisted commentaries ordered by `seq ASC` |

@@ -415,14 +415,14 @@ export function Tabs<T extends string>({
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              'relative -mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pavilion sm:text-sm',
+              'relative -mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pavilion',
               selected
                 ? 'border-pavilion text-ink'
-                : 'border-transparent text-inkMuted hover:border-rule hover:text-ink',
+                : 'border-transparent text-inkMuted hover:text-ink',
             )}
           >
             {tab.icon && (
-              <span className="shrink-0" aria-hidden="true">
+              <span className="hidden shrink-0 sm:inline-flex" aria-hidden="true">
                 {tab.icon}
               </span>
             )}
@@ -430,8 +430,8 @@ export function Tabs<T extends string>({
             {tab.badge !== undefined && (
               <span
                 className={cn(
-                  'telemetry-num rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none',
-                  selected ? 'bg-pavilion text-white' : 'bg-recessed text-inkMuted',
+                  'telemetry-num rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none',
+                  selected ? 'bg-recessed text-ink' : 'bg-paper text-inkMuted',
                 )}
               >
                 {tab.badge}

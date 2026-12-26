@@ -136,23 +136,47 @@ export const SquadPlayersSchema = z
     }
   });
 
-export const CreateTeamSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .min(2)
-    .max(10)
-    .transform((v) => v.toUpperCase())
-    .refine((v) => /^[A-Z0-9]+$/.test(v), {
-      message: 'Team code must contain only uppercase letters and numbers',
-    }),
-  name: z.string().trim().min(2).max(100),
-  players: SquadPlayersSchema,
-});
+const LeadershipOrdersSchema = {
+  captainBattingOrder: z.number().int().min(1).max(11),
+  viceCaptainBattingOrder: z.number().int().min(1).max(11),
+};
 
-export const UpdateTeamSquadSchema = z.object({
-  players: SquadPlayersSchema,
-});
+function refineDistinctLeaders(
+  data: { captainBattingOrder: number; viceCaptainBattingOrder: number },
+  ctx: z.RefinementCtx,
+) {
+  if (data.captainBattingOrder === data.viceCaptainBattingOrder) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Captain and vice-captain must be different players',
+      path: ['viceCaptainBattingOrder'],
+    });
+  }
+}
+
+export const CreateTeamSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(2)
+      .max(10)
+      .transform((v) => v.toUpperCase())
+      .refine((v) => /^[A-Z0-9]+$/.test(v), {
+        message: 'Team code must contain only uppercase letters and numbers',
+      }),
+    name: z.string().trim().min(2).max(100),
+    players: SquadPlayersSchema,
+    ...LeadershipOrdersSchema,
+  })
+  .superRefine(refineDistinctLeaders);
+
+export const UpdateTeamSquadSchema = z
+  .object({
+    players: SquadPlayersSchema,
+    ...LeadershipOrdersSchema,
+  })
+  .superRefine(refineDistinctLeaders);
 
 export const CreateMatchSchema = z
   .object({

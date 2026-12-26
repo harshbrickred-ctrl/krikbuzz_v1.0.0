@@ -1,20 +1,16 @@
 'use client';
 
-import { Badge } from '../../components/ui/primitives';
 import type { InningsSummaryItemDto } from '../../lib/api-client';
 
 export function InningsSummaryCard({ summaries }: { summaries: InningsSummaryItemDto[] }) {
   if (summaries.length === 0) {
     return (
       <div className="px-4 py-8 text-center">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted">
-          Innings Report
-        </p>
-        <p className="mt-1 text-sm font-semibold text-ink">
+        <p className="text-sm font-semibold text-ink">
           Innings summary will appear automatically once an innings completes.
         </p>
         <p className="mt-1 text-xs text-inkMuted">
-          Generated from SQL-verified powerplay, death-over, batting, and bowling snapshots.
+          Highlights cover powerplay, death overs, batting, and bowling.
         </p>
       </div>
     );
@@ -23,16 +19,10 @@ export function InningsSummaryCard({ summaries }: { summaries: InningsSummaryIte
   return (
     <div className="space-y-4">
       {summaries.map((summary) => (
-        <article
-          key={summary.innings}
-          className="rounded-md border border-rule bg-paper p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
-            <h3 className="font-display text-base font-bold tracking-tight text-ink sm:text-lg">
-              Innings {summary.innings} Summary
-            </h3>
-            <Badge tone="live">Verified SQL + AI</Badge>
-          </div>
+        <article key={summary.innings} className="rounded-md border border-rule bg-paper p-4">
+          <h3 className="font-display text-base font-semibold tracking-tight text-ink">
+            Innings {summary.innings} summary
+          </h3>
 
           <ul className="mt-3 list-disc space-y-1.5 pl-4 text-sm text-ink">
             {summary.highlights.map((bullet, idx) => (
@@ -44,20 +34,12 @@ export function InningsSummaryCard({ summaries }: { summaries: InningsSummaryIte
 
           <div className="mt-4 grid gap-3 border-t border-rule pt-3 sm:grid-cols-2">
             <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-pavilion">
-                Batting Summary
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-inkMuted sm:text-sm">
-                {summary.battingSummary}
-              </p>
+              <p className="text-xs font-medium text-inkMuted">Batting</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink">{summary.battingSummary}</p>
             </div>
             <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-boundary">
-                Bowling Summary
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-inkMuted sm:text-sm">
-                {summary.bowlingSummary}
-              </p>
+              <p className="text-xs font-medium text-inkMuted">Bowling</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink">{summary.bowlingSummary}</p>
             </div>
           </div>
         </article>
