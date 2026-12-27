@@ -123,7 +123,7 @@ export default function HomePage() {
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion',
                   active
-                    ? 'bg-pavilion text-white'
+                    ? 'bg-selected text-pavilion'
                     : 'text-inkMuted hover:bg-recessed hover:text-ink',
                 )}
               >
@@ -131,7 +131,7 @@ export default function HomePage() {
                 <span
                   className={cn(
                     'telemetry-num font-mono text-[10px]',
-                    active ? 'text-white/90' : 'text-inkMuted',
+                    active ? 'text-pavilion' : 'text-inkMuted',
                   )}
                 >
                   {item.count}
@@ -206,7 +206,7 @@ export default function HomePage() {
           )}
           {upcomingMatches.length > 0 && (
             <section className="space-y-3">
-              <h2 className="border-b border-rule pb-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-boundary">
+              <h2 className="border-b border-rule pb-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-infoInk">
                 Scheduled ({upcomingMatches.length})
               </h2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

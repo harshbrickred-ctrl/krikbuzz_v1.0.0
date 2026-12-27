@@ -109,6 +109,24 @@ function buildAnnouncement(evt: WsBallEvent): string {
   return `Over ${formatDeliveryOverBall(evt.over, evt.ball)}, ${outcome}. ${evt.scoreboard.battingTeamCode} ${evt.scoreboard.runs} for ${evt.scoreboard.wickets}.`;
 }
 
+function hasCompletedCommentary(ball: BallFeedItemDto): boolean {
+  return Boolean(ball.commentary?.text) && ball.commentary?.status !== 'PENDING';
+}
+
+function mergeBallRecord(
+  existing: BallFeedItemDto,
+  incoming: BallFeedItemDto,
+): BallFeedItemDto {
+  if (hasCompletedCommentary(existing) || !hasCompletedCommentary(incoming)) {
+    return existing;
+  }
+  return {
+    ...existing,
+    id: existing.id.startsWith('seq-') ? incoming.id : existing.id,
+    commentary: incoming.commentary,
+  };
+}
+
 function computeNextOpenOver(
   status: MatchDetailDto['status'],
   currentOverNumber: number,
@@ -127,15 +145,32 @@ export function matchStreamReducer(
     case 'HYDRATE_STATE': {
       const dto = action.payload;
       // recentBalls comes seq ASC from API; reverse to seq DESC for newest-first feed
-      const sortedDesc = [...dto.recentBalls].sort((a, b) => b.seq - a.seq);
+      const incomingDesc = [...dto.recentBalls].sort((a, b) => b.seq - a.seq);
+      const sameMatch =
+        state.match !== null &&
+        (state.match.id === dto.match.id || state.match.slug === dto.match.slug);
+
+      let balls = incomingDesc;
+      if (sameMatch && state.balls.length > 0) {
+        const bySeq = new Map<number, BallFeedItemDto>();
+        for (const ball of state.balls) bySeq.set(ball.seq, ball);
+        for (const incoming of incomingDesc) {
+          const existing = bySeq.get(incoming.seq);
+          bySeq.set(incoming.seq, existing ? mergeBallRecord(existing, incoming) : incoming);
+        }
+        balls = Array.from(bySeq.values()).sort((a, b) => b.seq - a.seq);
+      }
+
       return {
         ...state,
         match: dto.match,
-        lastProcessedSeq: dto.lastSeq,
+        lastProcessedSeq: sameMatch
+          ? Math.max(state.lastProcessedSeq, dto.lastSeq)
+          : dto.lastSeq,
         currentOverNumber: dto.currentOverNumber,
         currentOverDeliveries: dto.currentOverDeliveries,
         nextOpenPredictionOver: dto.nextOpenPredictionOver,
-        balls: sortedDesc.slice(0, MAX_FEED_BALLS),
+        balls: balls.slice(0, MAX_FEED_BALLS),
         summaries: dto.summaries,
       };
     }
@@ -222,9 +257,8 @@ export function matchStreamReducer(
       for (const b of state.balls) bySeq.set(b.seq, b);
       let maxSeq = state.lastProcessedSeq;
       for (const incoming of action.payload) {
-        if (!bySeq.has(incoming.seq)) {
-          bySeq.set(incoming.seq, incoming);
-        }
+        const existing = bySeq.get(incoming.seq);
+        bySeq.set(incoming.seq, existing ? mergeBallRecord(existing, incoming) : incoming);
         if (incoming.seq > maxSeq) {
           maxSeq = incoming.seq;
         }
@@ -334,7 +368,7 @@ export function buildSnapshotFromStream(state: MatchStreamState): MatchStateDto 
     currentOverNumber: state.currentOverNumber,
     currentOverDeliveries: state.currentOverDeliveries,
     nextOpenPredictionOver: state.nextOpenPredictionOver,
-    recentBalls: [...state.balls].slice(0, 20).reverse(),
+    recentBalls: [...state.balls].sort((a, b) => a.seq - b.seq).slice(-MAX_FEED_BALLS),
     summaries: state.summaries,
   };
 }

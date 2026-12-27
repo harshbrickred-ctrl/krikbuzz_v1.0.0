@@ -3,7 +3,7 @@
 import { LogIn, Send } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AlertBanner, Button, buttonStyles } from '../../components/ui/primitives';
+import { AlertBanner, Button, buttonStyles, cn } from '../../components/ui/primitives';
 import { apiClient, ApiError, type ChatMessageDto } from '../../lib/api-client';
 
 const MAX_CHAT_CHARS = 500;
@@ -11,11 +11,13 @@ const MAX_CHAT_CHARS = 500;
 export function FanChatPanel({
   matchId,
   token,
+  currentUserId,
   messages,
   onMessageAccepted,
 }: {
   matchId: string;
   token: string | null;
+  currentUserId: string | null;
   messages: ChatMessageDto[];
   onMessageAccepted: (msg: ChatMessageDto) => void;
 }) {
@@ -127,20 +129,33 @@ export function FanChatPanel({
             </p>
           </div>
         ) : (
-          messages.map((msg) => (
-            <div key={msg.id} className="px-4 py-2.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xs font-semibold text-ink">{msg.userName}</span>
-                <span className="telemetry-num font-mono text-[10px] text-inkMuted">
-                  {new Date(msg.createdAt).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
+          messages.map((msg) => {
+            const isOwn = currentUserId !== null && msg.userId === currentUserId;
+            return (
+              <div
+                key={msg.id}
+                className={cn('px-4 py-2.5', isOwn ? 'bg-recessed' : 'bg-panel')}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-semibold text-ink">
+                    {msg.userName}
+                    {isOwn ? (
+                      <span className="ml-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-pavilion">
+                        You
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="telemetry-num font-mono text-[10px] text-inkMuted">
+                    {new Date(msg.createdAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                </div>
+                <p className="mt-0.5 break-words text-sm leading-relaxed text-ink">{msg.text}</p>
               </div>
-              <p className="mt-0.5 break-words text-sm leading-relaxed text-ink">{msg.text}</p>
-            </div>
-          ))
+            );
+          })
         )}
         <div ref={listEndRef} />
       </div>
@@ -159,7 +174,7 @@ export function FanChatPanel({
         )}
 
         {!token ? (
-          <div className="flex items-center justify-between gap-2 rounded border border-rule bg-panel px-3 py-2 text-xs text-inkMuted">
+          <div className="flex items-center justify-between gap-2 rounded-md border border-rule bg-panel px-3 py-2 text-xs text-inkMuted">
             <span>Sign in to join the live fan chat.</span>
             <Link
               href="/login"
@@ -183,7 +198,7 @@ export function FanChatPanel({
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Write a message..."
                 disabled={sending || cooldownSeconds > 0}
-                className="flex-1 rounded border border-rule bg-panel px-3 py-2 text-sm text-ink placeholder-inkMuted/60 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink disabled:opacity-50"
+                className="flex-1 rounded-md border border-rule bg-panel px-3 py-2 text-sm text-ink placeholder:text-inkMuted transition-colors hover:border-pavilion/50 focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25 disabled:opacity-50"
               />
               <Button
                 type="submit"

@@ -155,7 +155,7 @@ export function AskMatchPanel({
                   type="button"
                   disabled={loading}
                   onClick={() => void submitQuestion(prompt)}
-                  className="rounded-full border border-rule bg-paper px-2.5 py-1 text-xs font-medium text-inkMuted transition-colors hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion disabled:opacity-50"
+                  className="rounded-full border border-rule bg-paper px-2.5 py-1 text-xs font-medium text-inkMuted transition-colors hover:border-pavilion hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion disabled:opacity-50"
                 >
                   {prompt}
                 </button>
@@ -174,7 +174,7 @@ export function AskMatchPanel({
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder="Ask about top scorer, CRR, bowler figures..."
                 disabled={loading}
-                className="flex-1 rounded border border-rule bg-panel px-3 py-2 text-sm text-ink placeholder-inkMuted/60 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink"
+                className="flex-1 rounded-md border border-rule bg-panel px-3 py-2 text-sm text-ink placeholder:text-inkMuted transition-colors hover:border-pavilion/50 focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25"
               />
               {voiceSupported && (
                 <Button
@@ -223,7 +223,7 @@ export function AskMatchPanel({
                         type="button"
                         onClick={() => speakAnswer(item.answer)}
                         aria-label="Read answer aloud"
-                        className="inline-flex items-center gap-1 rounded border border-rule bg-paper px-2 py-0.5 text-[11px] font-medium text-inkMuted transition-colors hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion"
+                        className="inline-flex items-center gap-1 rounded-md border border-rule bg-paper px-2 py-0.5 text-[11px] font-medium text-inkMuted transition-colors hover:border-pavilion hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion"
                       >
                         <Volume2 strokeWidth={1.5} className="h-3.5 w-3.5" aria-hidden="true" />
                         Listen

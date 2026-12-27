@@ -1,5 +1,7 @@
 import type { Config } from 'tailwindcss';
 
+const withAlpha = (variable: string) => `rgb(var(${variable}) / <alpha-value>)`;
+
 const config: Config = {
   content: [
     './app/**/*.{ts,tsx}',
@@ -13,40 +15,51 @@ const config: Config = {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
         mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
+      borderRadius: {
+        sm: '6px',
+        DEFAULT: '6px',
+        md: '8px',
+        lg: '12px',
+        xl: '16px',
+      },
       colors: {
-        /* Light SaaS neutral surfaces */
-        paper: '#F7F5F0',
-        panel: '#FFFFFF',
-        recessed: '#ECE8DF',
-        zebra: '#FAF9F6',
-        rule: '#DDD8CE',
-        ink: '#1C1917',
-        inkMuted: '#57534E',
+        paper: withAlpha('--kb-paper'),
+        panel: withAlpha('--kb-panel'),
+        recessed: withAlpha('--kb-recessed'),
+        selected: withAlpha('--kb-selected'),
+        zebra: withAlpha('--kb-zebra'),
+        rule: withAlpha('--kb-rule'),
+        ruleSubtle: withAlpha('--kb-rule-subtle'),
+        ink: withAlpha('--kb-ink'),
+        inkMuted: withAlpha('--kb-ink-muted'),
+        onAccent: withAlpha('--kb-on-accent'),
 
-        /* Brand & semantic cricket colors (WCAG AA >= 4.5:1) */
-        pavilion: '#15803D',
-        pavilionLive: '#16A34A',
-        boundary: '#1D4ED8',
-        wicket: '#B91C1C',
-        wicketHover: '#991B1B',
-        extra: '#B45309',
+        pavilion: withAlpha('--kb-pavilion'),
+        pavilionLive: withAlpha('--kb-pavilion-live'),
+        action: withAlpha('--kb-action'),
+        actionHover: withAlpha('--kb-action-hover'),
+        gold: withAlpha('--kb-gold'),
+        boundary: withAlpha('--kb-boundary'),
+        six: withAlpha('--kb-six'),
+        wicket: withAlpha('--kb-wicket'),
+        wicketHover: withAlpha('--kb-wicket-hover'),
+        extra: withAlpha('--kb-extra'),
 
-        /* Semantic soft tints, borders, and accessible ink tokens */
-        successSoft: '#F0FDF4',
-        successBorder: '#86EFAC',
-        successInk: '#166534',
+        successSoft: withAlpha('--kb-success-soft'),
+        successBorder: withAlpha('--kb-success-border'),
+        successInk: withAlpha('--kb-success-ink'),
 
-        infoSoft: '#EFF6FF',
-        infoBorder: '#BFDBFE',
-        infoInk: '#1E40AF',
+        infoSoft: withAlpha('--kb-info-soft'),
+        infoBorder: withAlpha('--kb-info-border'),
+        infoInk: withAlpha('--kb-info-ink'),
 
-        warningSoft: '#FFFBEB',
-        warningBorder: '#FCD34D',
-        warningInk: '#92400E',
+        warningSoft: withAlpha('--kb-warning-soft'),
+        warningBorder: withAlpha('--kb-warning-border'),
+        warningInk: withAlpha('--kb-warning-ink'),
 
-        dangerSoft: '#FEF2F2',
-        dangerBorder: '#FCA5A5',
-        dangerInk: '#991B1B',
+        dangerSoft: withAlpha('--kb-danger-soft'),
+        dangerBorder: withAlpha('--kb-danger-border'),
+        dangerInk: withAlpha('--kb-danger-ink'),
       },
     },
   },

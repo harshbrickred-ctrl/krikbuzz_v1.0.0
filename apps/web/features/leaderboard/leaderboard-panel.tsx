@@ -49,7 +49,7 @@ export function LeaderboardPanel({
                 className={cn(
                   'flex items-center justify-between gap-3 px-4 py-2.5 text-sm',
                   isMe
-                    ? 'border-l-[3px] border-l-pavilion bg-recessed/70'
+                    ? 'border-l-[3px] border-l-pavilion bg-selected'
                     : 'border-l-[3px] border-l-transparent odd:bg-panel even:bg-zebra',
                 )}
               >
@@ -58,7 +58,7 @@ export function LeaderboardPanel({
                     className={cn(
                       'telemetry-num inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border font-mono text-xs font-bold',
                       entry.rank === 1
-                        ? 'border-pavilion bg-pavilion text-white'
+                        ? 'border-action bg-action text-onAccent'
                         : 'border-rule bg-paper text-inkMuted',
                     )}
                   >

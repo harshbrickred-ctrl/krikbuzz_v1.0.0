@@ -168,7 +168,7 @@ export function AuthWorkflowIllustration({ mode }: AuthWorkflowIllustrationProps
                     y1="0"
                     x2="6"
                     y2="220"
-                    stroke="var(--kb-rule)"
+                    stroke="rgb(var(--kb-rule))"
                     strokeWidth="1.5"
                   />
                   <line
@@ -176,7 +176,7 @@ export function AuthWorkflowIllustration({ mode }: AuthWorkflowIllustrationProps
                     y1="0"
                     x2="6"
                     y2="220"
-                    stroke="var(--kb-six)"
+                    stroke="rgb(var(--kb-boundary))"
                     strokeWidth="1.5"
                   />
                 </svg>
@@ -239,13 +239,13 @@ export function AuthWorkflowIllustration({ mode }: AuthWorkflowIllustrationProps
                   viewBox="0 0 12 200"
                   preserveAspectRatio="none"
                 >
-                  <line x1="6" y1="0" x2="6" y2="200" stroke="var(--kb-rule)" strokeWidth="1.5" />
+                  <line x1="6" y1="0" x2="6" y2="200" stroke="rgb(var(--kb-rule))" strokeWidth="1.5" />
                   <motion.line
                     x1="6"
                     y1="0"
                     x2="6"
                     y2="200"
-                    stroke="var(--kb-six)"
+                    stroke="rgb(var(--kb-boundary))"
                     strokeWidth="2"
                     initial={false}
                     animate={{ pathLength: mode === 'forgot' ? 0.35 : 0.78 }}
@@ -270,14 +270,14 @@ export function AuthWorkflowIllustration({ mode }: AuthWorkflowIllustrationProps
                           className={cn(
                             'absolute -left-[22px] top-4 flex h-3.5 w-3.5 items-center justify-center rounded-full border',
                             isActive || isDone
-                              ? 'border-pavilion bg-pavilion'
+                              ? 'border-action bg-action'
                               : 'border-rule bg-panel',
                           )}
                         >
                           <span
                             className={cn(
                               'h-1.5 w-1.5 rounded-full',
-                              isActive || isDone ? 'bg-white' : 'bg-inkMuted/40',
+                              isActive || isDone ? 'bg-onAccent' : 'bg-inkMuted/40',
                             )}
                           />
                         </span>

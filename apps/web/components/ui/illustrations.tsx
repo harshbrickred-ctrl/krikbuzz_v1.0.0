@@ -17,21 +17,21 @@ export function BrandMark({ className }: { className?: string }) {
         width="26"
         height="26"
         rx="4"
-        fill="#15803D"
+        fill="rgb(var(--kb-action))"
       />
       {/* Cricket ball perimeter */}
-      <circle cx="14" cy="14" r="8" stroke="#FAFAF8" strokeWidth="1.5" />
+      <circle cx="14" cy="14" r="8" stroke="rgb(var(--kb-on-accent))" strokeWidth="1.5" />
       {/* Stitched seam diagonal */}
       <path
         d="M8.6 10.6C11.4 11.8 14.2 14.6 15.4 17.4"
-        stroke="#FAFAF8"
+        stroke="rgb(var(--kb-on-accent))"
         strokeWidth="1.35"
         strokeLinecap="round"
         strokeDasharray="1.8 2"
       />
       <path
         d="M11 8.8C13.8 10 16.6 12.8 17.8 15.6"
-        stroke="#FAFAF8"
+        stroke="rgb(var(--kb-on-accent))"
         strokeWidth="1.35"
         strokeLinecap="round"
         strokeDasharray="1.8 2"

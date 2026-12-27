@@ -9,7 +9,7 @@ function statusBadge(status: MatchListItemDto['status']) {
   if (status === 'LIVE') {
     return (
       <Badge tone="live">
-        <span className="h-1.5 w-1.5 rounded-full bg-pavilionLive" aria-hidden="true" />
+        <span className="h-1.5 w-1.5 rounded-full bg-onAccent" aria-hidden="true" />
         LIVE
       </Badge>
     );
@@ -31,7 +31,7 @@ export function MatchCard({ match }: { match: MatchListItemDto }) {
       href={`/matches/${match.slug}`}
       className="group block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion"
     >
-      <Card className="flex h-full flex-col justify-between p-4 transition-colors duration-150 group-hover:border-ink/40">
+      <Card className="flex h-full flex-col justify-between p-4 transition-colors duration-150 group-hover:border-pavilion/40">
         <div>
           <div className="flex items-center justify-between gap-2 border-b border-rule pb-2.5">
             <span className="truncate font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-inkMuted">
@@ -57,7 +57,7 @@ export function MatchCard({ match }: { match: MatchListItemDto }) {
                 {sb ? `${sb.battingTeamCode} Innings` : 'Status'}
               </p>
               {sb ? (
-                <p className="telemetry-num mt-0.5 font-display text-2xl font-bold leading-none text-ink">
+                <p className="telemetry-num mt-0.5 font-display text-2xl font-bold leading-none text-pavilion">
                   {sb.runs}/{sb.wickets}
                 </p>
               ) : (

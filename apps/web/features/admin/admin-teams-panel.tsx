@@ -85,7 +85,7 @@ function LeadershipSelects({
           value={captainBattingOrder}
           onChange={(e) => onCaptainChange(Number(e.target.value))}
           required
-          className="mt-1.5 h-9 w-full rounded-md border border-rule bg-panel px-2 text-sm text-ink focus:border-ink focus:outline-none"
+          className="mt-1.5 h-9 w-full rounded-md border border-rule bg-panel px-2 text-sm text-ink focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25"
         >
           {players.map((player) => (
             <option key={`c-${player.battingOrder}`} value={player.battingOrder}>
@@ -106,7 +106,7 @@ function LeadershipSelects({
           value={viceCaptainBattingOrder}
           onChange={(e) => onViceCaptainChange(Number(e.target.value))}
           required
-          className="mt-1.5 h-9 w-full rounded-md border border-rule bg-panel px-2 text-sm text-ink focus:border-ink focus:outline-none"
+          className="mt-1.5 h-9 w-full rounded-md border border-rule bg-panel px-2 text-sm text-ink focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25"
         >
           {players.map((player) => (
             <option key={`vc-${player.battingOrder}`} value={player.battingOrder}>
@@ -399,7 +399,7 @@ export function AdminTeamsPanel({
                                     : player.isBowler,
                               });
                             }}
-                            className="h-8 w-full rounded-md border border-rule bg-panel px-2 font-mono text-xs text-ink focus:border-ink focus:outline-none"
+                            className="h-8 w-full rounded-md border border-rule bg-panel px-2 font-mono text-xs text-ink focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25"
                           >
                             {ROLES.map((r) => (
                               <option key={r} value={r}>

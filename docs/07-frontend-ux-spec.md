@@ -11,8 +11,8 @@
 
 Krikbuzz Live MUST look and feel like a **polished consumer sports product** (broadcast scoreboard clarity, mobile-first ergonomics, sharp typographic hierarchy), never a generic CRUD admin panel.
 
-- **Mobile-first responsive layout**: Optimized for `360px–430px` viewports with sticky live score header and tabbed bottom/sub-nav; expands gracefully on tablet/desktop (`>= 1024px`) into a two-column layout (Scoreboard + Ball Feed left; Predictions / Chat / Ask AI / Leaderboard right).
-- **Color & Contrast**: Dark broadcast header (deep slate/emerald cricket pitch accent) paired with high-contrast neutral cards (`>= 4.5:1` WCAG AA contrast); semantic badges for `4` (blue), `6` (emerald), `W` (red), `Wd`/`Nb` (amber).
+- **Mobile-first responsive layout**: Optimized for `360px–430px` viewports with a full-width scoreboard card above the feed; expands on tablet/desktop (`>= 1024px`) into a two-column Match Centre (Commentary / Scorecard / Squad / Summary left; Insights, Predict, Ask AI, and Community right).
+- **Color & Contrast**: Periwinkle light theme (canvas `#F5F8FF`, white cards, Dark Periwinkle `#4D5A8F` actions and score highlights, ink `#202536`) and a complete Periwinkle dark theme (charcoal canvas, soft ink, restrained Periwinkle accents), both WCAG AA (`>= 4.5:1`). The official seven Periwinkle hex codes stay unchanged. A navbar theme button switches and persists the choice.
 - **Restrained Motion**: Subtle 300ms pulse/highlight on score/ball arrival (`prefers-reduced-motion` respected). No distracting animations.
 - **No Optimistic Scoreboard Mutation**: Official match runs, wickets, overs, and ball feed entries update **exclusively** from server-authoritative REST snapshots and WebSocket events. Optimistic pending states are allowed only for chat message sending and prediction submission, reconciled immediately against the server response.
 
@@ -26,7 +26,7 @@ Krikbuzz Live MUST look and feel like a **polished consumer sports product** (br
 | `/` | Match Home | Public / Fan | Lists live/scheduled/completed matches with live score summary cards, quick link to `/matches/demo`, auth status bar. |
 | `/login` | Login | Guest | Email/password sign-in form, validation, error alert, redirect to Matches (`/`). |
 | `/signup` | Signup | Guest | Name/email/password registration (no role selector), validation, auto-login redirect to Matches (`/`). |
-| `/matches/[id]` | **Match Centre** | Fan / Admin (Guest sees read-only snapshot + sign-in prompt for live WS/interactions) | Primary screen: Sticky Scoreboard, Current Over strip, Live Scorecard, Ball-by-Ball Commentary Feed, Predictions, Leaderboard, Fan Chat, Ask the Match, Innings Summary banner. |
+| `/matches/[id]` | **Match Centre** | Fan / Admin (Guest sees read-only snapshot + sign-in prompt for live WS/interactions) | Primary screen: Scoreboard card, Current Over strip, Live Scorecard, Ball-by-Ball Commentary Feed, Predictions, Leaderboard, Fan Chat, Ask the Match, Innings Summary banner. |
 | `/admin` | Admin Match Control | Admin (`role === "admin"`; server still enforces RBAC) | Start/Stop/Reset `demo` simulation, adjust delivery cadence (`500–3000ms`), create teams with Captain and Vice Captain, view live `/api/metrics` telemetry. |
 
 ### Folder Structure
@@ -67,27 +67,28 @@ apps/web/
 
 ## 3. Match Centre Layout & Component Requirements
 
-### Mobile Hierarchy (`< 1024px`)
-1. **Top Status Bar**: Brand + Match title (`IND vs AUS`) + Connection pill (`LIVE` green dot | `RECONNECTING...` amber | `OFFLINE` red).
-2. **Sticky Live Scoreboard** (broadcast scan order):
-   - Quiet header: match title (`h1`), `T20 · Innings 1 · venue`, icon-only wicket-alert toggle, and connection pill (`LIVE` | `SYNCING` | `RECONNECTING` | `OFFLINE`).
-   - Hero score: batting team code, large `156/4` (`aria-live="polite"`), overs `18.3 ov`, with a right-side cluster for `CRR 8.43` and, in Innings 2, `Target` / `RRR`.
-   - Crease: striker `*` and non-striker with `runs (balls)`, partnership (`Partnership 66 (46)`), and current bowler on the right.
-   - Innings 2 chase prompt (`India need 9 runs in 17 balls`). Completed matches show `resultText`. Scheduled matches show `"Match hasn't started yet"`.
-   - **This over** ball strip: chips for each delivery (`1`, `4`, `Wd`, `0`, `6`, `W`) plus blank wells for remaining legal balls. Hidden after the match is completed.
-3. **Match Centre chrome**: A single `Matches` back link sits above the sticky scoreboard. The match title is not repeated in the breadcrumb.
-4. **Interactive Tab Bar** (`role="tablist"` with keyboard ArrowLeft/ArrowRight navigation): quieter text tabs; icons appear from `sm` upward; count badges only on **Commentary** and **Chat**.
-   - **Commentary**: Reverse-chronological ball-by-ball feed (newest `seq` at top) showing display labels such as `0.1` (stored over remains 1-indexed), outcome pill, batter/bowler, and AI commentary line (with subtle shimmer placeholder while `commentary === null`, seamlessly patched in place when `commentary_update` arrives). No second commentary header under the tab. Innings Summary is not shown on the Commentary tab.
-   - **Scorecard**: Batting table for players who have come in, a sequential **Yet to Bat** list for the remaining XI, extras row, and bowling table (`O`, `M`, `R`, `W`, `NB`, `WD`, Econ) for Innings 1 & Innings 2 + G2 Innings Summary card when completed.
-   - **Squad**: Full playing XI for both teams in batting order, each player's role, and clearly marked Captain and Vice Captain.
-   - **Predict**: Leads with `Predict Over N`, scoring chips (`+10 exact`, `+3 adjacent`, `0 miss`), bucket buttons (`0–5`, `6–10`, `11+`), and one status line for open / picked / current-over locked. History lists over, pick, actual runs, and points (`+10 Exact`, `+3 Adjacent`, `0 Miss`).
-   - **Leaderboard**: Rank, initials avatar, name, total points, exact/total predictions, highlighted current user row.
-   - **Chat**: Match chat stream, character counter (`0/500`), explicit inline error banners for HTTP `422` ("Message violates community guidelines"), HTTP `429` (cooldown countdown from `Retry-After`), and HTTP `503`.
-   - **Ask AI**: Question input + clickable quick prompts ("Who is the top scorer?", "Current run rate?", "Runs in previous over?", "How many sixes?"), grounded badge + verified data chips, and optional microphone button (Bonus Voice Ask).
+### Shared Navbar
+Brand, Matches, Live + count, wicket-notification bell, theme switch, and Sign in / Join (or Sign out). Admin remains available for `role === "admin"`.
 
-### Desktop Layout (`>= 1024px`)
-- **Left Column (~60%)**: Sticky Scoreboard + Current Over Strip + tabbed `[Commentary | Scorecard | Squad | Innings Summary]`.
-- **Right Column (~40%)**: Tabbed interactive hub `[Predict | Chat | Ask AI | Leaderboard]` visible side-by-side with live commentary.
+### Scoreboard (all viewports)
+Live Scoreboard card in this scan order:
+- Match title (`h1`), status pill (`LIVE` while connected, `Final` when the match is completed), `T20 · 1st Innings · venue`, wicket-alert toggle, and Snapshot/status control (`LIVE` | `SYNCING` | `SNAPSHOT` | `OFFLINE`).
+- Batting team mark + code, large `156/4` (`aria-live="polite"`), overs, `CRR`, and in Innings 2 only `RRR` when a target exists. Do not invent first-innings RRR.
+- Crease strip: batting pair with striker `*`, partnership, current bowler with figures when the scorecard is loaded, and **This over** chips. Hidden after the match is completed.
+- Innings 2 chase prompt. Completed matches show `resultText`. Scheduled matches show `"Match hasn't started yet"`.
+
+### Match Centre Layout
+Cards stack on mobile and split `~60/40` from `1024px`:
+- **Left — Match Centre**: pill tabs `[Commentary | Scorecard | Squad | Summary]` (`role="tablist"` with ArrowLeft/ArrowRight).
+  - **Commentary**: Reverse-chronological feed (newest `seq` at top) with `0.1` labels, outcome pill, batter/bowler, AI commentary (shimmer while pending), and innings score/overs on the right. Newest row is highlighted. Header shows innings context and an **Auto refresh** switch. Off pauses the commentary list and offers a “new deliveries” control; the official scoreboard still updates. Full history remains available back to `0.1`.
+  - **Scorecard**: Batting table for players who have come in, **Yet to Bat**, extras, bowling table, both innings.
+  - **Squad**: Playing XI, roles, Captain and Vice Captain.
+  - **Summary**: G2 innings summary cards when available.
+- **Right rail**:
+  - **Match Insights**: CRR, RRR when chasing, partnership, and a deterministic sentence from scoreboard numbers.
+  - **Predict**: `Predict Over N`, scoring chips, bucket buttons, lock rules, history.
+  - **Ask AI**: Question input, quick prompts, grounded answers, optional Voice Ask.
+  - **Community**: Live Chat and Leaderboard buttons expand the existing chat and leaderboard panels.
 
 ---
 
@@ -106,7 +107,7 @@ stateDiagram-v2
 ```
 
 ### Mandatory Client Invariants
-1. **Hydrate First**: On mount, call `GET /api/matches/:id/state` to render the initial scoreboard, recent balls, and `lastSeq` immediately (zero blank flash). Save snapshot to offline store.
+1. **Hydrate First**: On mount, call `GET /api/matches/:id/state` to render the initial scoreboard, recent balls, and `lastSeq` immediately (zero blank flash). Save snapshot to offline store. Then backfill the commentary feed with `GET /api/matches/:id/balls?since=0` so fans can scroll the full match from `0.1`. Merge those deliveries by `seq` without moving the WebSocket replay cursor (`lastProcessedSeq`) backward. Guests use the same REST backfill.
 2. **Track `lastProcessedSeq`**:
    - Maintain a `useRef<number>(initialLastSeq)` updated **only after** the React state reducer successfully processes a `ball` event.
    - On incoming `ball` event: if `event.seq <= lastProcessedSeqRef.current`, ignore (idempotent deduplication).

@@ -1,7 +1,7 @@
 'use client';
 
 import type { PredictionBucketValue } from '@krikbuzz/shared-types';
-import { LogIn, RefreshCw } from 'lucide-react';
+import { LogIn, RefreshCw, Target } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -112,9 +112,12 @@ export function PredictionsPanel({
   return (
     <div className="divide-y divide-rule">
       <div className="p-4">
-        <h2 className="font-display text-lg font-semibold tracking-tight text-ink">
-          {targetOver ? `Predict Over ${targetOver}` : 'Predict next over'}
-        </h2>
+        <div className="flex items-center gap-2">
+          <Target strokeWidth={1.5} className="h-4 w-4 text-pavilion" aria-hidden="true" />
+          <h2 className="font-display text-base font-semibold tracking-tight text-ink">
+            {targetOver ? `Predict Over ${targetOver}` : 'Predict next over'}
+          </h2>
+        </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
           <span className="rounded-full bg-successSoft px-2 py-0.5 text-[11px] font-medium text-successInk">
             +10 exact
@@ -126,6 +129,9 @@ export function PredictionsPanel({
             0 miss
           </span>
         </div>
+        <p className="mt-2 text-xs text-inkMuted">
+          Predict the total runs in the next over and climb the leaderboard.
+        </p>
 
         {!token ? (
           <div className="mt-4 rounded-md border border-rule bg-paper p-4 text-center">
@@ -164,8 +170,8 @@ export function PredictionsPanel({
                     className={cn(
                       'flex flex-col items-center rounded-md border px-3 py-3.5 text-center transition-colors duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion disabled:cursor-not-allowed disabled:active:translate-y-0',
                       isSelected
-                        ? 'border-pavilion bg-successSoft text-pavilion'
-                        : 'border-rule bg-panel text-ink hover:border-ink hover:bg-recessed disabled:opacity-50',
+                        ? 'border-pavilion bg-selected text-pavilion'
+                        : 'border-rule bg-panel text-ink hover:border-pavilion hover:bg-recessed disabled:opacity-50',
                     )}
                   >
                     <span className="telemetry-num font-display text-2xl font-bold leading-none">

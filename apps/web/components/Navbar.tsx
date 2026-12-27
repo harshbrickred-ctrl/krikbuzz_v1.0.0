@@ -2,6 +2,8 @@
 
 import {
   ArrowRight,
+  Bell,
+  BellRing,
   ChevronDown,
   LogIn,
   LogOut,
@@ -14,7 +16,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../features/auth/auth-context';
+import { useWicketNotificationContext } from '../features/notifications/wicket-notification-context';
 import { apiClient, type MatchListItemDto } from '../lib/api-client';
+import { ThemeToggle } from './ThemeToggle';
 import { BrandMark } from './ui/illustrations';
 import { Badge, buttonStyles, cn } from './ui/primitives';
 
@@ -27,6 +31,11 @@ function statusPriority(status: MatchListItemDto['status']): number {
 export function Navbar() {
   const pathname = usePathname();
   const { user, logout, isLoading } = useAuth();
+  const {
+    supported: notifySupported,
+    enabled: notifyEnabled,
+    toggle: toggleNotify,
+  } = useWicketNotificationContext();
   const [menuOpen, setMenuOpen] = useState(false);
   const [matches, setMatches] = useState<MatchListItemDto[]>([]);
   const [loadingMatches, setLoadingMatches] = useState(false);
@@ -98,23 +107,23 @@ export function Navbar() {
 
   const linkClass = (active: boolean) =>
     cn(
-      'inline-flex h-12 shrink-0 items-center gap-1.5 border-b-2 px-2 text-xs font-semibold tracking-tight transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion sm:px-3',
+      'inline-flex h-14 shrink-0 items-center gap-1.5 border-b-2 px-2 text-xs font-semibold tracking-tight transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion sm:px-3',
       active
-        ? 'border-pavilion text-ink'
+        ? 'border-pavilion text-pavilion'
         : 'border-transparent text-inkMuted hover:text-ink',
     );
 
   return (
     <header className="sticky top-0 z-40 border-b border-rule bg-panel text-ink">
-      <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-6">
           <Link
             href="/"
             className="flex shrink-0 items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion"
           >
-            <BrandMark className="h-6 w-6 shrink-0" />
+            <BrandMark className="h-7 w-7 shrink-0" />
             <span className="whitespace-nowrap font-display text-sm font-bold tracking-tight text-ink sm:text-lg">
-              Krikbuzz <span className="text-pavilion">Live</span>
+              Krikbuzz Live
             </span>
           </Link>
 
@@ -144,7 +153,7 @@ export function Navbar() {
                 />
                 <span className="hidden sm:inline">Live</span>
                 {liveCount > 0 && (
-                  <span className="telemetry-num inline-flex h-4 min-w-[16px] items-center justify-center rounded-full border border-successBorder bg-successSoft px-1 font-mono text-[10px] font-bold text-successInk">
+                  <span className="telemetry-num inline-flex h-4 min-w-[16px] items-center justify-center rounded-full border border-action bg-action px-1 font-mono text-[10px] font-bold text-onAccent">
                     {liveCount}
                   </span>
                 )}
@@ -192,7 +201,7 @@ export function Navbar() {
                             onClick={() => setMenuOpen(false)}
                             className={cn(
                               'block px-3.5 py-2.5 transition-colors hover:bg-recessed/60 focus-visible:bg-recessed/60 focus-visible:outline-none',
-                              isCurrent && 'bg-successSoft/50',
+                              isCurrent && 'bg-selected',
                             )}
                           >
                             <div className="flex items-start justify-between gap-2">
@@ -249,6 +258,24 @@ export function Navbar() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => void toggleNotify()}
+            aria-pressed={notifyEnabled}
+            aria-label="Toggle wicket browser notifications"
+            disabled={!notifySupported}
+            className={cn(
+              'inline-flex h-8 w-8 items-center justify-center rounded-md border border-rule bg-panel text-ink transition-colors hover:bg-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion disabled:opacity-45',
+              notifyEnabled && 'border-action bg-action text-onAccent hover:bg-actionHover',
+            )}
+          >
+            {notifyEnabled ? (
+              <BellRing strokeWidth={1.5} className="h-[15px] w-[15px]" aria-hidden="true" />
+            ) : (
+              <Bell strokeWidth={1.5} className="h-[15px] w-[15px]" aria-hidden="true" />
+            )}
+          </button>
+          <ThemeToggle />
           {isLoading ? (
             <div className="h-7 w-20 rounded bg-recessed" />
           ) : user ? (

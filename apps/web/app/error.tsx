@@ -14,7 +14,7 @@ export default function GlobalError({
   return (
     <div className="mx-auto max-w-lg py-12">
       <Card className="space-y-4 p-6 shadow-sm">
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-wicket">
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-dangerInk">
           Application Error
         </span>
         <h1 className="text-xl font-bold tracking-tight text-ink">

@@ -2,43 +2,153 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+[data-theme='light'] {
   color-scheme: light;
-  --kb-paper: #f7f5f0;
-  --kb-panel: #ffffff;
-  --kb-recessed: #ece8df;
-  --kb-zebra: #faf9f6;
-  --kb-rule: #ddd8ce;
-  --kb-ink: #1c1917;
-  --kb-ink-muted: #57534e;
 
-  --kb-four: #1d4ed8;
-  --kb-six: #15803d;
-  --kb-six-live: #16a34a;
-  --kb-wicket: #b91c1c;
-  --kb-wicket-hover: #991b1b;
-  --kb-extra: #b45309;
+  /* Official Periwinkle palette — hex values are immutable */
+  --color-primary-900: #4d5a8f;
+  --color-primary-700: #6d7cb0;
+  --color-primary-500: #8f9dcc;
+  --color-primary-300: #b3c0e6;
+  --color-primary-200: #ced8f2;
+  --color-primary-100: #e3eafa;
+  --color-primary-50: #f5f8ff;
 
-  --kb-success-soft: #f0fdf4;
-  --kb-success-border: #86efac;
-  --kb-success-ink: #166534;
+  --color-background-primary: var(--color-primary-50);
+  --color-background-secondary: var(--color-primary-100);
+  --color-surface-primary: #ffffff;
+  --color-surface-secondary: var(--color-primary-100);
+  --color-surface-selected: var(--color-primary-200);
+  --color-text-primary: #202536;
+  --color-text-secondary: #64748b;
+  --color-text-muted: #5b6475;
+  --color-border-default: var(--color-primary-200);
+  --color-border-subtle: var(--color-primary-100);
+  --color-border-selected: var(--color-primary-300);
+  --color-action-primary: var(--color-primary-900);
+  --color-action-primary-hover: #3e4a78;
+  --color-action-secondary: var(--color-surface-primary);
+  --color-focus-ring: var(--color-primary-900);
+  --color-status-success: #16834a;
+  --color-status-danger: #dc4545;
+  --color-status-warning: #d99a27;
+  --color-status-info: var(--color-primary-900);
 
-  --kb-info-soft: #eff6ff;
-  --kb-info-border: #bfdbfe;
-  --kb-info-ink: #1e40af;
+  --kb-paper: 245 248 255;
+  --kb-panel: 255 255 255;
+  --kb-recessed: 227 234 250;
+  --kb-selected: 206 216 242;
+  --kb-zebra: 245 248 255;
+  --kb-rule: 206 216 242;
+  --kb-rule-subtle: 227 234 250;
+  --kb-ink: 32 37 54;
+  --kb-ink-muted: 91 100 117;
+  --kb-on-accent: 255 255 255;
+  --kb-brand-seam: 245 248 255;
 
-  --kb-warning-soft: #fffbeb;
-  --kb-warning-border: #fcd34d;
-  --kb-warning-ink: #92400e;
+  --kb-pavilion: 77 90 143;
+  --kb-pavilion-live: 62 74 120;
+  --kb-action: 77 90 143;
+  --kb-action-hover: 62 74 120;
+  --kb-gold: 138 90 16;
+  --kb-boundary: 22 131 74;
+  --kb-six: 15 107 58;
+  --kb-wicket: 180 35 24;
+  --kb-wicket-hover: 143 28 19;
+  --kb-extra: 77 90 143;
 
-  --kb-danger-soft: #fef2f2;
-  --kb-danger-border: #fca5a5;
-  --kb-danger-ink: #991b1b;
+  --kb-success-soft: 231 246 238;
+  --kb-success-border: 22 131 74;
+  --kb-success-ink: 15 107 58;
+
+  --kb-info-soft: 227 234 250;
+  --kb-info-border: 179 192 230;
+  --kb-info-ink: 77 90 143;
+
+  --kb-warning-soft: 251 243 224;
+  --kb-warning-border: 217 154 39;
+  --kb-warning-ink: 138 90 16;
+
+  --kb-danger-soft: 253 236 236;
+  --kb-danger-border: 220 69 69;
+  --kb-danger-ink: 180 35 24;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-primary-900: #4d5a8f;
+  --color-primary-700: #6d7cb0;
+  --color-primary-500: #8f9dcc;
+  --color-primary-300: #b3c0e6;
+  --color-primary-200: #ced8f2;
+  --color-primary-100: #e3eafa;
+  --color-primary-50: #f5f8ff;
+
+  --color-background-primary: #14161d;
+  --color-background-secondary: #1a1d27;
+  --color-surface-primary: #1a1d27;
+  --color-surface-secondary: #222632;
+  --color-surface-selected: #252a38;
+  --color-text-primary: #e4e7ee;
+  --color-text-secondary: #9aa3b2;
+  --color-text-muted: #9aa3b2;
+  --color-border-default: #2e3340;
+  --color-border-subtle: #242833;
+  --color-border-selected: #6d7cb0;
+  --color-action-primary: #4d5a8f;
+  --color-action-primary-hover: #3e4a78;
+  --color-action-secondary: #222632;
+  --color-focus-ring: #8f9dcc;
+  --color-status-success: #1e6b45;
+  --color-status-danger: #9b2c24;
+  --color-status-warning: #d99a27;
+  --color-status-info: #8f9dcc;
+
+  --kb-paper: 20 22 29;
+  --kb-panel: 26 29 39;
+  --kb-recessed: 34 38 50;
+  --kb-selected: 37 42 56;
+  --kb-zebra: 23 26 34;
+  --kb-rule: 46 51 64;
+  --kb-rule-subtle: 36 40 51;
+  --kb-ink: 228 231 238;
+  --kb-ink-muted: 154 163 178;
+  --kb-on-accent: 255 255 255;
+  --kb-brand-seam: 228 231 238;
+
+  --kb-pavilion: 143 157 204;
+  --kb-pavilion-live: 179 192 230;
+  --kb-action: 77 90 143;
+  --kb-action-hover: 62 74 120;
+  --kb-gold: 212 176 106;
+  --kb-boundary: 30 107 69;
+  --kb-six: 24 92 58;
+  --kb-wicket: 155 44 36;
+  --kb-wicket-hover: 128 36 30;
+  --kb-extra: 143 157 204;
+
+  --kb-success-soft: 26 42 34;
+  --kb-success-border: 30 107 69;
+  --kb-success-ink: 143 191 154;
+
+  --kb-info-soft: 34 38 50;
+  --kb-info-border: 77 90 143;
+  --kb-info-ink: 143 157 204;
+
+  --kb-warning-soft: 42 36 24;
+  --kb-warning-border: 168 126 48;
+  --kb-warning-ink: 212 176 106;
+
+  --kb-danger-soft: 42 28 28;
+  --kb-danger-border: 155 44 36;
+  --kb-danger-ink: 217 137 137;
 }
 
 body {
-  background-color: var(--kb-paper);
-  color: var(--kb-ink);
+  background-color: rgb(var(--kb-paper));
+  color: rgb(var(--kb-ink));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -51,7 +161,7 @@ body {
 /* Subtle editorial scrollbars */
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: #c9c3b8 transparent;
+  scrollbar-color: rgb(var(--kb-rule)) transparent;
 }
 .scrollbar-thin::-webkit-scrollbar {
   width: 6px;
@@ -61,15 +171,15 @@ body {
   background: transparent;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: #c9c3b8;
-  border-radius: 3px;
+  background-color: rgb(var(--kb-rule));
+  border-radius: 6px;
 }
 
 /* --- Purposeful, Physical Data-Driven Motion (150ms–300ms) --- */
 
 @keyframes rowFlashNeutral {
   0% {
-    background-color: #ece8df;
+    background-color: rgb(var(--kb-recessed));
   }
   100% {
     background-color: transparent;
@@ -78,7 +188,7 @@ body {
 
 @keyframes rowFlashFour {
   0% {
-    background-color: rgba(29, 78, 216, 0.12);
+    background-color: rgb(var(--kb-boundary) / 0.18);
   }
   100% {
     background-color: transparent;
@@ -87,7 +197,7 @@ body {
 
 @keyframes rowFlashSix {
   0% {
-    background-color: rgba(21, 128, 61, 0.12);
+    background-color: rgb(var(--kb-six) / 0.18);
   }
   100% {
     background-color: transparent;
@@ -96,7 +206,7 @@ body {
 
 @keyframes rowFlashWicket {
   0% {
-    background-color: rgba(185, 28, 28, 0.12);
+    background-color: rgb(var(--kb-wicket) / 0.18);
   }
   100% {
     background-color: transparent;
@@ -118,10 +228,10 @@ body {
 
 @keyframes scoreFlash {
   0% {
-    color: #15803d;
+    color: rgb(var(--kb-pavilion-live));
   }
   100% {
-    color: #1c1917;
+    color: rgb(var(--kb-pavilion));
   }
 }
 
@@ -155,6 +265,18 @@ body {
 
 .commentary-fade-in {
   animation: commentaryFadeIn 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.theme-toggle-sun,
+.theme-toggle-moon {
+  display: none;
+}
+[data-theme='dark'] .theme-toggle-sun,
+:root:not([data-theme]) .theme-toggle-sun {
+  display: block;
+}
+[data-theme='light'] .theme-toggle-moon {
+  display: block;
 }
 
 @media (prefers-reduced-motion: reduce) {

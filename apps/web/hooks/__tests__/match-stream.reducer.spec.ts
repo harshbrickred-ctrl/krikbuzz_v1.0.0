@@ -3,6 +3,7 @@ import type { WsBallEvent, WsCommentaryUpdateEvent } from '@krikbuzz/shared-type
 import type { MatchStateDto } from '../../lib/api-client';
 import { formatDeliveryOverBall } from '../../lib/format-delivery';
 import {
+  buildSnapshotFromStream,
   INITIAL_MATCH_STREAM_STATE,
   matchStreamReducer,
 } from '../match-stream.reducer';
@@ -46,6 +47,32 @@ const BASE_STATE_DTO: MatchStateDto = {
   recentBalls: [],
   summaries: [],
 };
+
+function makeFeedBall(
+  seq: number,
+  overrides: Partial<MatchStateDto['recentBalls'][number]> = {},
+): MatchStateDto['recentBalls'][number] {
+  return {
+    id: `b-${seq}`,
+    seq,
+    matchId: 'demo',
+    innings: 1,
+    over: 1,
+    ball: seq,
+    batterRuns: 4,
+    extras: 0,
+    extraType: 'NONE',
+    runs: 4,
+    isLegal: true,
+    wicket: false,
+    wicketType: 'NONE',
+    striker: { id: 'p1', name: 'Rohit Sharma' },
+    bowler: { id: 'b1', name: 'Mitchell Starc' },
+    commentary: null,
+    timestamp: new Date().toISOString(),
+    ...overrides,
+  };
+}
 
 function makeBallEvent(seq: number, overrides: Partial<WsBallEvent> = {}): WsBallEvent {
   return {
@@ -253,5 +280,107 @@ describe('matchStreamReducer', () => {
     expect(state.match?.activePlayers?.nonStriker?.runs).toBe(1);
     expect(state.match?.partnership).toEqual({ runs: 1, balls: 1 });
     expect(state.balls).toHaveLength(1);
+  });
+
+  it('backfills older deliveries after hydrate without rewinding lastProcessedSeq', () => {
+    let state = matchStreamReducer(INITIAL_MATCH_STREAM_STATE, {
+      type: 'HYDRATE_STATE',
+      payload: {
+        ...BASE_STATE_DTO,
+        lastSeq: 5,
+        match: { ...BASE_STATE_DTO.match, lastSeq: 5 },
+        recentBalls: [makeFeedBall(4), makeFeedBall(5)],
+      },
+    });
+    expect(state.lastProcessedSeq).toBe(5);
+    expect(state.balls.map((b) => b.seq)).toEqual([5, 4]);
+
+    state = matchStreamReducer(state, {
+      type: 'MERGE_BALLS',
+      payload: [1, 2, 3, 4, 5].map((seq) => makeFeedBall(seq)),
+    });
+
+    expect(state.lastProcessedSeq).toBe(5);
+    expect(state.balls.map((b) => b.seq)).toEqual([5, 4, 3, 2, 1]);
+  });
+
+  it('keeps previously backfilled history when the same match hydrates again', () => {
+    let state = matchStreamReducer(INITIAL_MATCH_STREAM_STATE, {
+      type: 'HYDRATE_STATE',
+      payload: {
+        ...BASE_STATE_DTO,
+        lastSeq: 3,
+        match: { ...BASE_STATE_DTO.match, lastSeq: 3 },
+        recentBalls: [makeFeedBall(2), makeFeedBall(3)],
+      },
+    });
+    state = matchStreamReducer(state, {
+      type: 'MERGE_BALLS',
+      payload: [makeFeedBall(1), makeFeedBall(2), makeFeedBall(3)],
+    });
+
+    state = matchStreamReducer(state, {
+      type: 'HYDRATE_STATE',
+      payload: {
+        ...BASE_STATE_DTO,
+        lastSeq: 3,
+        match: { ...BASE_STATE_DTO.match, lastSeq: 3 },
+        recentBalls: [makeFeedBall(2), makeFeedBall(3)],
+      },
+    });
+
+    expect(state.balls.map((b) => b.seq)).toEqual([3, 2, 1]);
+    expect(state.lastProcessedSeq).toBe(3);
+  });
+
+  it('fills pending commentary from a later history merge', () => {
+    let state = matchStreamReducer(INITIAL_MATCH_STREAM_STATE, {
+      type: 'HYDRATE_STATE',
+      payload: {
+        ...BASE_STATE_DTO,
+        lastSeq: 1,
+        match: { ...BASE_STATE_DTO.match, lastSeq: 1 },
+        recentBalls: [
+          makeFeedBall(1, {
+            commentary: { text: null, status: 'PENDING', source: null },
+          }),
+        ],
+      },
+    });
+
+    state = matchStreamReducer(state, {
+      type: 'MERGE_BALLS',
+      payload: [
+        makeFeedBall(1, {
+          commentary: {
+            text: 'FOUR! Rohit Sharma scores 4 runs off Mitchell Starc.',
+            status: 'COMPLETED',
+            source: 'ai',
+          },
+        }),
+      ],
+    });
+
+    expect(state.balls[0]?.commentary?.text).toContain('FOUR!');
+    expect(state.balls[0]?.commentary?.status).toBe('COMPLETED');
+  });
+
+  it('persists the full commentary feed in the offline snapshot', () => {
+    let state = matchStreamReducer(INITIAL_MATCH_STREAM_STATE, {
+      type: 'HYDRATE_STATE',
+      payload: {
+        ...BASE_STATE_DTO,
+        lastSeq: 3,
+        match: { ...BASE_STATE_DTO.match, lastSeq: 3 },
+        recentBalls: [makeFeedBall(2), makeFeedBall(3)],
+      },
+    });
+    state = matchStreamReducer(state, {
+      type: 'MERGE_BALLS',
+      payload: [makeFeedBall(1), makeFeedBall(2), makeFeedBall(3)],
+    });
+
+    const snapshot = buildSnapshotFromStream(state);
+    expect(snapshot?.recentBalls.map((b) => b.seq)).toEqual([1, 2, 3]);
   });
 });

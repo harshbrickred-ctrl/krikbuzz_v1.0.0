@@ -44,6 +44,8 @@ export function useMatchWebSocket(options: {
   const heartbeatTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const gapHealingRef = useRef(false);
   const creaseRefreshGenRef = useRef(0);
+  const hydrateGenRef = useRef(0);
+  const hydratedMatchIdRef = useRef(matchId);
   const [reconnectTrigger, setReconnectTrigger] = useState(0);
 
   onLiveBallRef.current = onLiveBall;
@@ -59,7 +61,29 @@ export function useMatchWebSocket(options: {
     }
   }, [matchId, state, isOfflineSnapshot]);
 
+  const backfillCommentaryHistory = useCallback(
+    async (generation: number) => {
+      try {
+        // /state only returns the latest 20 deliveries. The commentary feed needs
+        // every persisted ball from seq 1, without moving the live WS cursor backward.
+        const res = await apiClient.getBallsSince(matchId, 0);
+        if (generation !== hydrateGenRef.current) return;
+        if (res.balls.length > 0) {
+          dispatch({ type: 'MERGE_BALLS', payload: res.balls });
+        }
+      } catch {
+        // Keep the hydrated recent window; reconnect or retry will backfill later
+      }
+    },
+    [matchId],
+  );
+
   const hydrate = useCallback(async () => {
+    const generation = ++hydrateGenRef.current;
+    if (hydratedMatchIdRef.current !== matchId) {
+      hydratedMatchIdRef.current = matchId;
+      lastProcessedSeqRef.current = 0;
+    }
     setHydrateError(null);
     setStatus('HYDRATING');
     try {
@@ -68,9 +92,10 @@ export function useMatchWebSocket(options: {
         apiClient.getLeaderboard(matchId).catch(() => null),
         apiClient.getChatMessages(matchId, 50).catch(() => null),
       ]);
+      if (generation !== hydrateGenRef.current) return;
 
       dispatch({ type: 'HYDRATE_STATE', payload: matchState });
-      lastProcessedSeqRef.current = matchState.lastSeq;
+      lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, matchState.lastSeq);
       if (leaderboard) {
         dispatch({
           type: 'SET_LEADERBOARD',
@@ -85,7 +110,12 @@ export function useMatchWebSocket(options: {
       setOfflineSavedAt(saved.savedAt);
       setIsOfflineSnapshot(false);
       setHydrated(true);
+
+      if (matchState.lastSeq > 0) {
+        await backfillCommentaryHistory(generation);
+      }
     } catch (err: unknown) {
+      if (generation !== hydrateGenRef.current) return;
       const cached = readOfflineSnapshot(matchId);
       if (cached) {
         dispatch({ type: 'HYDRATE_STATE', payload: cached.state });
@@ -103,7 +133,7 @@ export function useMatchWebSocket(options: {
         setStatus('OFFLINE');
       }
     }
-  }, [matchId]);
+  }, [backfillCommentaryHistory, matchId]);
 
   useEffect(() => {
     void hydrate();

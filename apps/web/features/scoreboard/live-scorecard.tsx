@@ -118,7 +118,7 @@ export function LiveScorecard({
                 </p>
               </div>
               <div className="telemetry-num flex items-center gap-2">
-                <span className="font-display text-xl font-bold text-ink">
+                <span className="font-display text-xl font-bold text-pavilion">
                   {inn.totalRuns}/{inn.wickets}
                 </span>
                 <span className="font-mono text-xs text-inkMuted">({inn.oversDisplay} ov)</span>
@@ -162,7 +162,7 @@ export function LiveScorecard({
                             {row.isOut ? (row.dismissalText ?? 'out') : 'not out'}
                           </p>
                         </td>
-                        <td className="px-2 py-2 text-right font-mono font-bold text-ink">
+                        <td className="px-2 py-2 text-right font-mono font-bold text-pavilion">
                           {row.runs}
                         </td>
                         <td className="px-2 py-2 text-right font-mono text-inkMuted">
@@ -196,7 +196,7 @@ export function LiveScorecard({
                   )}
                   <tr className="border-t border-rule bg-panel">
                     <td className="px-4 py-2 font-semibold text-ink">Total</td>
-                    <td className="px-2 py-2 text-right font-mono font-bold text-ink">
+                    <td className="px-2 py-2 text-right font-mono font-bold text-pavilion">
                       {inn.totalRuns}/{inn.wickets}
                     </td>
                     <td className="px-2 py-2 text-right font-mono text-inkMuted" colSpan={4}>

@@ -400,7 +400,7 @@ export function AdminSimulatorPanel({
                     id="new-match-batting-first"
                     value={battingFirst}
                     onChange={(e) => setBattingFirst(e.target.value as 'home' | 'away')}
-                    className="mt-1.5 h-10 w-full rounded-md border border-rule bg-panel px-3 text-sm text-ink focus:border-ink focus:outline-none"
+                    className="mt-1.5 h-10 w-full rounded-md border border-rule bg-panel px-3 text-sm text-ink focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25"
                   >
                     <option value="home">Home Team bats first</option>
                     <option value="away">Away Team bats first</option>
@@ -419,7 +419,7 @@ export function AdminSimulatorPanel({
                     value={homeTeamId}
                     onChange={(e) => setHomeTeamId(e.target.value)}
                     required
-                    className="mt-1.5 h-10 w-full rounded-md border border-rule bg-panel px-3 text-sm text-ink focus:border-ink focus:outline-none"
+                    className="mt-1.5 h-10 w-full rounded-md border border-rule bg-panel px-3 text-sm text-ink focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25"
                   >
                     {eligibleTeams.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -441,7 +441,7 @@ export function AdminSimulatorPanel({
                     value={awayTeamId}
                     onChange={(e) => setAwayTeamId(e.target.value)}
                     required
-                    className="mt-1.5 h-10 w-full rounded-md border border-rule bg-panel px-3 text-sm text-ink focus:border-ink focus:outline-none"
+                    className="mt-1.5 h-10 w-full rounded-md border border-rule bg-panel px-3 text-sm text-ink focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25"
                   >
                     {eligibleTeams.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -473,7 +473,7 @@ export function AdminSimulatorPanel({
               </div>
 
               {homeTeamId && homeTeamId === awayTeamId && (
-                <p className="text-xs font-medium text-wicket">
+                <p className="text-xs font-medium text-dangerInk">
                   Home team and away team must be different.
                 </p>
               )}
@@ -642,7 +642,7 @@ export function AdminSimulatorPanel({
 
                     {confirmResetSlug === match.slug ? (
                       <div className="inline-flex items-center gap-1.5 rounded-md border border-dangerBorder bg-dangerSoft px-2 py-1">
-                        <span className="text-xs font-semibold text-wicket">Reset?</span>
+                        <span className="text-xs font-semibold text-dangerInk">Reset?</span>
                         <Button
                           variant="danger"
                           size="sm"
@@ -681,7 +681,7 @@ export function AdminSimulatorPanel({
 
                     {confirmDeleteSlug === match.slug ? (
                       <div className="inline-flex items-center gap-1.5 rounded-md border border-dangerBorder bg-dangerSoft px-2 py-1">
-                        <span className="text-xs font-semibold text-wicket">Delete?</span>
+                        <span className="text-xs font-semibold text-dangerInk">Delete?</span>
                         <Button
                           variant="danger"
                           size="sm"
@@ -713,7 +713,7 @@ export function AdminSimulatorPanel({
                       >
                         <Trash2
                           strokeWidth={1.5}
-                          className="h-[14px] w-[14px] text-wicket"
+                          className="h-[14px] w-[14px] text-dangerInk"
                           aria-hidden="true"
                         />
                       </Button>

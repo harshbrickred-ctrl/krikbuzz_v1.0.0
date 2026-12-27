@@ -36,13 +36,13 @@ export function buttonStyles({
 } = {}): string {
   const variants: Record<ButtonVariant, string> = {
     primary:
-      'bg-pavilion text-white border border-pavilion font-semibold hover:bg-pavilionLive disabled:opacity-45',
+      'bg-action text-onAccent border border-action font-semibold hover:bg-actionHover disabled:opacity-45',
     secondary:
       'bg-panel text-ink border border-rule font-medium hover:bg-recessed disabled:opacity-45',
     outline:
-      'bg-transparent text-ink border border-rule font-medium hover:border-ink/40 hover:bg-panel disabled:opacity-45',
+      'bg-transparent text-ink border border-rule font-medium hover:border-pavilion hover:bg-recessed disabled:opacity-45',
     danger:
-      'bg-wicket text-white border border-wicket font-semibold hover:bg-wicketHover disabled:opacity-45',
+      'bg-wicket text-onAccent border border-wicket font-semibold hover:bg-wicketHover disabled:opacity-45',
     ghost:
       'bg-transparent text-inkMuted border border-transparent font-medium hover:bg-recessed hover:text-ink disabled:opacity-40',
   };
@@ -52,7 +52,7 @@ export function buttonStyles({
   };
 
   return cn(
-    'inline-flex items-center justify-center gap-1.5 rounded-md transition-colors duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion focus-visible:ring-offset-1 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:active:translate-y-0',
+    'inline-flex items-center justify-center gap-1.5 rounded-md transition-colors duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:active:translate-y-0',
     variants[variant],
     sizes[size],
     className,
@@ -117,7 +117,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       <input
         ref={ref}
         className={cn(
-          'h-10 w-full rounded-md border border-rule bg-panel text-sm text-ink placeholder-inkMuted/60 transition-colors focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/15 disabled:cursor-not-allowed disabled:bg-recessed/50 disabled:opacity-60',
+          'h-10 w-full rounded-md border border-rule bg-panel text-sm text-ink placeholder:text-inkMuted transition-colors hover:border-pavilion/50 focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25 disabled:cursor-not-allowed disabled:bg-recessed/50 disabled:opacity-60 aria-[invalid=true]:border-wicket aria-[invalid=true]:focus:ring-wicket/25',
           leadingIcon ? 'pl-9' : 'px-3',
           trailingSlot ? 'pr-10' : 'pr-3',
           className,
@@ -140,8 +140,8 @@ interface BadgeProps {
 export function Badge({ children, tone = 'neutral', className }: BadgeProps) {
   const tones = {
     neutral: 'bg-recessed text-inkMuted border-rule',
-    live: 'bg-successSoft text-successInk border-successBorder',
-    emerald: 'bg-pavilion text-white border-pavilion',
+    live: 'bg-action text-onAccent border-action',
+    emerald: 'bg-successSoft text-successInk border-successBorder',
     blue: 'bg-infoSoft text-infoInk border-infoBorder',
     amber: 'bg-warningSoft text-warningInk border-warningBorder',
     red: 'bg-dangerSoft text-dangerInk border-dangerBorder',
@@ -168,7 +168,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={cn('rounded-lg border border-rule bg-panel', className)}>
+    <div className={cn('rounded-lg border border-rule bg-panel shadow-sm', className)}>
       {children}
     </div>
   );
@@ -302,17 +302,17 @@ export function AlertBanner({
   role?: 'alert' | 'status';
 }) {
   const styles = {
-    info: 'border-rule border-l-boundary bg-panel text-ink',
-    warning: 'border-rule border-l-extra bg-warningSoft text-ink',
+    info: 'border-rule border-l-extra bg-infoSoft text-ink',
+    warning: 'border-rule border-l-gold bg-warningSoft text-ink',
     error: 'border-rule border-l-wicket bg-dangerSoft text-ink',
-    success: 'border-rule border-l-pavilion bg-successSoft text-ink',
+    success: 'border-rule border-l-boundary bg-successSoft text-ink',
   };
 
   const iconColors = {
-    info: 'text-boundary',
-    warning: 'text-extra',
-    error: 'text-wicket',
-    success: 'text-pavilion',
+    info: 'text-infoInk',
+    warning: 'text-gold',
+    error: 'text-dangerInk',
+    success: 'text-successInk',
   };
 
   const Icon =
@@ -361,12 +361,14 @@ export function Tabs<T extends string>({
   onChange,
   ariaLabel,
   idPrefix,
+  variant = 'underline',
 }: {
   tabs: ReadonlyArray<TabDefinition<T>>;
   activeTab: T;
   onChange: (id: T) => void;
   ariaLabel: string;
   idPrefix: string;
+  variant?: 'underline' | 'pills';
 }) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -396,7 +398,10 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="scrollbar-thin flex overflow-x-auto border-b border-rule bg-panel"
+      className={cn(
+        'scrollbar-thin flex overflow-x-auto bg-panel',
+        variant === 'pills' ? 'gap-1 border-b border-rule px-3 py-2' : 'border-b border-rule',
+      )}
     >
       {tabs.map((tab, index) => {
         const selected = tab.id === activeTab;
@@ -415,10 +420,20 @@ export function Tabs<T extends string>({
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              'relative -mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pavilion',
-              selected
-                ? 'border-pavilion text-ink'
-                : 'border-transparent text-inkMuted hover:text-ink',
+              'relative flex shrink-0 items-center gap-1.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion',
+              variant === 'pills'
+                ? cn(
+                    'rounded-md px-3 py-1.5 focus-visible:ring-offset-1 focus-visible:ring-offset-paper',
+                    selected
+                      ? 'bg-selected text-pavilion'
+                      : 'text-inkMuted hover:bg-recessed hover:text-ink',
+                  )
+                : cn(
+                    '-mb-px border-b-2 px-3 py-2.5 focus-visible:ring-inset',
+                    selected
+                      ? 'border-pavilion text-pavilion'
+                      : 'border-transparent text-inkMuted hover:text-ink',
+                  ),
             )}
           >
             {tab.icon && (
@@ -431,7 +446,9 @@ export function Tabs<T extends string>({
               <span
                 className={cn(
                   'telemetry-num rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none',
-                  selected ? 'bg-recessed text-ink' : 'bg-paper text-inkMuted',
+                  selected
+                    ? 'bg-panel text-pavilion'
+                    : 'bg-paper text-inkMuted',
                 )}
               >
                 {tab.badge}

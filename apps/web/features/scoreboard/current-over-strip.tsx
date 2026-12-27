@@ -5,31 +5,31 @@ import type { BallFeedItemDto } from '../../lib/api-client';
 
 function formatBallTile(ball: BallFeedItemDto): { label: string; style: string } {
   if (ball.wicket) {
-    return { label: 'W', style: 'bg-wicket text-white border-wicket' };
+    return { label: 'W', style: 'bg-wicket text-onAccent border-wicket' };
   }
   if (ball.extraType === 'WIDE') {
     return {
       label: ball.runs > 1 ? `${ball.runs}Wd` : 'Wd',
-      style: 'bg-extra text-white border-extra',
+      style: 'bg-infoSoft text-infoInk border-infoBorder',
     };
   }
   if (ball.extraType === 'NO_BALL') {
     return {
       label: ball.runs > 1 ? `${ball.runs}Nb` : 'Nb',
-      style: 'bg-extra text-white border-extra',
+      style: 'bg-infoSoft text-infoInk border-infoBorder',
     };
   }
   if (ball.batterRuns === 6) {
-    return { label: '6', style: 'bg-pavilion text-white border-pavilion' };
+    return { label: '6', style: 'bg-six text-onAccent border-six' };
   }
   if (ball.batterRuns === 4) {
-    return { label: '4', style: 'bg-boundary text-white border-boundary' };
+    return { label: '4', style: 'bg-boundary text-onAccent border-boundary' };
   }
   if (ball.extraType === 'BYE' || ball.extraType === 'LEG_BYE') {
     const prefix = ball.extraType === 'BYE' ? 'b' : 'lb';
     return {
       label: `${ball.extras}${prefix}`,
-      style: 'bg-recessed text-ink border-rule',
+      style: 'bg-infoSoft text-infoInk border-infoBorder',
     };
   }
   return {
@@ -37,23 +37,30 @@ function formatBallTile(ball: BallFeedItemDto): { label: string; style: string }
     style:
       ball.runs === 0
         ? 'bg-paper text-inkMuted border-rule'
-        : 'bg-recessed text-ink border-rule',
+        : 'bg-infoSoft text-infoInk border-infoBorder',
   };
 }
 
 export function CurrentOverStrip({
   overNumber,
   deliveries,
+  embedded = false,
 }: {
   overNumber: number;
   deliveries: BallFeedItemDto[];
+  embedded?: boolean;
 }) {
   const legalBowled = deliveries.filter((d) => d.isLegal).length;
   const remainingLegalSlots = Math.max(0, 6 - legalBowled);
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-rule pt-3">
-      <span className="text-[11px] text-inkMuted">This over</span>
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-2',
+        embedded ? '' : 'mt-3 border-t border-rule pt-3',
+      )}
+    >
+      {!embedded ? <span className="text-[11px] text-inkMuted">This over</span> : null}
       <div
         className="flex flex-wrap items-center gap-1"
         aria-label={`Over ${overNumber} deliveries`}
