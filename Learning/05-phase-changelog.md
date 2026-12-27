@@ -1,7 +1,26 @@
 # 05 — Phase-by-Phase Story of Krikbuzz Live (Beginner-Friendly Guide)
 
 > **What is this document?**  
-> Think of this as the plain-English story of how Krikbuzz Live was built, one building block at a time (Phases 0–9). Each phase explains **what problem we solved**, **how it works in simple terms**, **which files to open during a demo**, and **what tricky bugs or lessons we learned along the way**.
+> Think of this as the plain-English story of how Krikbuzz Live was built, one building block at a time (Phases 0–9), plus the current live-product status after that audit. Each phase explains **what problem we solved**, **how it works in simple terms**, **which files to open during a demo**, and **what tricky bugs or lessons we learned along the way**.
+
+---
+
+## Current application status — 27 Dec 2026
+
+| Check | Status |
+| :--- | :--- |
+| Phases 0–9 / `CHK-01`–`CHK-35` | Complete |
+| Public GitHub repo | [harshbrickred-ctrl/krikbuzz_v1.0.0](https://github.com/harshbrickred-ctrl/krikbuzz_v1.0.0), created `2026-12-26T08:05:15Z` |
+| Live web | [https://krikbuzz-web-eight.vercel.app](https://krikbuzz-web-eight.vercel.app) |
+| Live API | [https://api-production-dfecc57f.up.railway.app/api/health](https://api-production-dfecc57f.up.railway.app/api/health) (`status: ok`, Postgres and Redis up) |
+| Live tester AI | `AI_PROVIDER=mock` |
+| Required REST/WS contract | Unchanged. Extra routes (`/state`, `/scorecard`, `/squad`, `/metrics`, forgot/reset password) stay additive |
+| Ask the Match | Local catalog now includes 21 intents plus brief tool names (`top_scorer`, `run_rate`, `over_runs(n)`, `last_n_balls(k)`, `player_stats(name)`, `refuse`) |
+| Guest viewing | Public REST hydrate works on the live site. Local Match Centre also polls every 2.5s; that poll loop still needs a Vercel deploy |
+| Forgot password | Works locally with `devResetCode`. Production stores the code in Redis and does not email it |
+| Open gaps | Live Groq, reset email, multi-instance Railway API, guest polling on the currently deployed Vercel build |
+
+At the time of this status write, live `demo` had finished (`COMPLETED`, lastSeq `254`). Restart it from `/admin` with **Reset** then **Start** if a judge needs a bowling match. `AUTO_START_DEMO=true` resumes `demo` only while it is not completed.
 
 ---
 
@@ -155,6 +174,7 @@
 - **Key files to show judges**: `apps/worker/src/commentary/commentary.worker.ts`, `apps/worker/src/summary/innings-summary.worker.ts`, `apps/api/src/modules/ai/ask-match.classifier.ts`, `apps/api/src/modules/ai/ask-match.service.ts`, `tests/integration/ai.spec.ts`.
 - **Lessons learned**:
   - Separating fast ball persistence from slower AI commentary guarantees that even a full LLM outage never delays live scores or WebSocket delivery.
+  - Current local Ask coverage is wider than the original 11-intent catalog. See the post-Phase 9 section below.
 
 ---
 
@@ -169,6 +189,7 @@
 - **Key files to show judges**: `apps/web/hooks/useMatchWebSocket.ts`, `apps/web/hooks/match-stream.reducer.ts`, `apps/web/app/matches/[id]/page.tsx`, `apps/web/features/scoreboard/sticky-scoreboard.tsx`, `apps/web/features/chat/fan-chat-panel.tsx`, `apps/web/public/sw.js`.
 - **Lessons learned**:
   - Routing all official scoreboard and ball updates through one pure reducer (`matchStreamReducer`) guarantees the UI never shows stale or conflicting scores.
+  - The Match Centre later moved to Commentary / Scorecard / Squad / Summary tabs, Periwinkle light and dark themes, chase/RRR, and a login Forgot Password flow. Those land in the post-Phase 9 section.
 
 ---
 
@@ -187,3 +208,49 @@
 - **Lessons learned**:
   - Keeping the `pnpm` workspace directory layout intact inside multi-stage Alpine Docker images preserves symlinks and native `argon2`/Prisma binaries cleanly under non-root `USER node`.
   - Gating background commentary polling (`DISABLE_COMMENTARY_POLL=true`) in isolated replay/simulator tests keeps assertions 100% deterministic without racing background workers.
+
+---
+
+## After Phase 9 — Live tester, product polish, and submission pass
+
+- **Status**: In the current working tree; live URLs are already public. Some local work (guest REST polling, expanded Ask catalog, README/ARCHITECTURE submission text) is still uncommitted and not yet on the deployed Vercel/Railway builds.
+- **The goal**: Put the finished platform on a public tester URL, keep the required contract exact, and make the Match Centre usable for guests, admins, and judges.
+
+### Live deployment
+- Vercel hosts `apps/web`. Railway hosts the NestJS API, worker, PostgreSQL, and Redis.
+- Live URLs: `https://krikbuzz-web-eight.vercel.app`, `https://krikbuzz-web-eight.vercel.app/matches/demo`, `https://api-production-dfecc57f.up.railway.app/api/health`.
+- Tester env: `AI_PROVIDER=mock`, `AUTO_START_DEMO=true` on the worker, CORS locked to the Vercel origin.
+- Runbook: [`docs/12-live-deployment.md`](../docs/12-live-deployment.md). Architecture summary: [`ARCHITECTURE.md`](../ARCHITECTURE.md).
+
+### Auth and accounts
+- `GET /api/auth/me` restores a session from the stored JWT after reload.
+- `/login` now includes Forgot Password: `POST /api/auth/forgot-password` then `POST /api/auth/reset-password`.
+- Local `NODE_ENV=development` returns `devResetCode`. Production does not. Email delivery is still out of scope.
+- Signup still ignores any client `role` and always creates a fan.
+
+### Match Centre and admin
+- Signed-in fans keep native JWT WebSockets and `lastProcessedSeq` replay.
+- Guests can open `/matches/demo` without a token. Local code polls public REST every 2.5s.
+- UI: Periwinkle light/dark theme, chase/RRR on the sticky scoreboard, Commentary / Scorecard / Squad / Summary tabs, innings summaries, PWA offline snapshot, voice Ask, optional wicket notifications.
+- `/admin` has Matches (create / simulate / reset), Teams (squads, captain, vice-captain), and Health/metrics tabs.
+- Admin APIs: `POST/PATCH/DELETE /api/matches`, `POST/PUT /api/teams` and squad updates, public `GET /api/matches/:id/squad`.
+
+### Ask the Match
+- HTTP path stays `POST /api/matches/:id/ask`.
+- Brief tool names map onto catalog intents: `top_scorer`, `top_wicket_taker`, `team_score`, `wickets_fallen`, `run_rate`, `over_runs(n)`, `last_n_balls(k)`, `boundary_count`, `player_stats(name)`, `refuse`.
+- Extra catalog intents now include current bowler, required run rate, chase status, partnership, extras, last ball, current over, yet to bat, last wicket, and match status.
+
+### Submission docs
+- Root [`README.md`](../README.md) lists the live URL, `.env.example`, seeded logins, feature status, AI usage log, and the exact required contract.
+- Root [`ARCHITECTURE.md`](../ARCHITECTURE.md) covers the diagram, data model, Ask tool map, and trade-offs.
+- `credentials.md` is gitignored. Only `.env.example` placeholder secrets belong in Git.
+
+### Key files to show judges
+- `README.md`, `ARCHITECTURE.md`, `docs/12-live-deployment.md`
+- `apps/web/hooks/useMatchWebSocket.ts`, `apps/web/app/login/page.tsx`, `apps/web/app/admin/page.tsx`
+- `apps/api/src/modules/auth/auth.service.ts`, `apps/api/src/modules/ai/ask-match.classifier.ts`
+
+### Lessons learned
+- A public tester needs a guest read path. JWT WebSockets stay required for signed-in replay; guests can watch from REST without weakening that handshake.
+- Password reset can be correct and still incomplete for production until the code is delivered out of band. Local `devResetCode` is a development aid, not a production channel.
+- Live `demo` will complete. Judges need an admin Reset/Start step, because `AUTO_START_DEMO` does not restart a finished match.

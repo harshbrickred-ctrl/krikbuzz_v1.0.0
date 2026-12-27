@@ -636,6 +636,84 @@ describe('Phase 7: Async Commentary, SQL-First Ask the Match & G2 Innings Summar
       expect(teamTotal.data.oversDisplay).toBe('1.1');
     });
 
+    it('answers the first-slice expanded catalog with SQL-verified match facts', async () => {
+      const ask = async (question: string) => {
+        const res = await request(apiApp.getHttpServer())
+          .post(`/api/matches/${matchSlug}/ask`)
+          .set('Authorization', `Bearer ${fanToken}`)
+          .send({ question })
+          .expect(200);
+        return res.body;
+      };
+
+      const currentBowler = await ask('Who is bowling right now?');
+      expect(currentBowler.intent).toBe('CURRENT_BOWLER');
+      expect(currentBowler.grounded).toBe(true);
+      expect(currentBowler.data.playerName).toBe(cummins.name);
+
+      const lastBall = await ask('What happened on the last ball?');
+      expect(lastBall.intent).toBe('LAST_BALL');
+      expect(lastBall.grounded).toBe(true);
+      expect(lastBall.data.striker).toBe(rohit.name);
+      expect(lastBall.data.batterRuns).toBe(4);
+      expect(lastBall.data.bowler).toBe(cummins.name);
+
+      const lastWicket = await ask('Who got out last?');
+      expect(lastWicket.intent).toBe('LAST_WICKET');
+      expect(lastWicket.grounded).toBe(true);
+      expect(lastWicket.data.playerName).toBe(kohli.name);
+      expect(lastWicket.data.bowler).toBe(starc.name);
+
+      const partnership = await ask('What is the current partnership?');
+      expect(partnership.intent).toBe('PARTNERSHIP');
+      expect(partnership.grounded).toBe(true);
+      expect(partnership.data.runs).toBe(6);
+      expect(partnership.data.balls).toBe(2);
+
+      const extras = await ask('How many extras have been conceded?');
+      expect(extras.intent).toBe('EXTRAS');
+      expect(extras.grounded).toBe(true);
+      expect(extras.data.extras).toBe(0);
+
+      const currentOver = await ask('How many runs in this over?');
+      expect(currentOver.intent).toBe('CURRENT_OVER');
+      expect(currentOver.grounded).toBe(true);
+      expect(currentOver.data.overNumber).toBe(2);
+      expect(currentOver.data.runs).toBe(4);
+
+      const yetToBat = await ask('Who is yet to bat?');
+      expect(yetToBat.intent).toBe('YET_TO_BAT');
+      expect(yetToBat.grounded).toBe(true);
+      expect(yetToBat.data.yetToBatCount).toBeGreaterThan(0);
+
+      const rrr = await ask('What is the required run rate?');
+      expect(rrr.intent).toBe('REQUIRED_RUN_RATE');
+      expect(rrr.grounded).toBe(true);
+      expect(rrr.answer).toContain('chase has not started');
+
+      const chase = await ask('How many runs are needed?');
+      expect(chase.intent).toBe('CHASE_STATUS');
+      expect(chase.grounded).toBe(true);
+      expect(chase.answer).toContain('chase has not started');
+
+      const status = await ask('Who won the match?');
+      expect(status.intent).toBe('MATCH_STATUS');
+      expect(status.grounded).toBe(true);
+      expect(status.data.status).toBe('LIVE');
+    });
+
+    it('answers MATCH_STATUS on a 0-ball scheduled match', async () => {
+      const res = await request(apiApp.getHttpServer())
+        .post(`/api/matches/${emptyMatchSlug}/ask`)
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ question: 'Has the match started?' })
+        .expect(200);
+
+      expect(res.body.intent).toBe('MATCH_STATUS');
+      expect(res.body.grounded).toBe(true);
+      expect(res.body.answer).toContain('has not started yet');
+    });
+
     it('overrides hallucinated LLM numbers with the verified deterministic SQL answer', async () => {
       apiMockAi.setNextRawResponse(`${rohit.name} has smashed 500 runs off 4 balls!`);
 

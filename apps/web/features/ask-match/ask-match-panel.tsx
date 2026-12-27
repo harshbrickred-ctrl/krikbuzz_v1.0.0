@@ -12,6 +12,9 @@ const QUICK_PROMPTS = [
   'How many runs were scored in the last over?',
   'How many sixes have been hit?',
   'Who is batting right now?',
+  'Who is bowling right now?',
+  'What is the current partnership?',
+  'What happened on the last ball?',
 ] as const;
 
 interface SpeechRecognitionAlternativeLike {

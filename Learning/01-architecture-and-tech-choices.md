@@ -4,6 +4,18 @@ This guide explains **how Krikbuzz Live fits together** and **why we chose each 
 
 ---
 
+## Current status (27 Dec 2026)
+
+Phases 0–9 are complete. The public tester is live:
+
+- Web: [https://krikbuzz-web-eight.vercel.app](https://krikbuzz-web-eight.vercel.app)
+- API health: [https://api-production-dfecc57f.up.railway.app/api/health](https://api-production-dfecc57f.up.railway.app/api/health)
+- Demo Match Centre: [https://krikbuzz-web-eight.vercel.app/matches/demo](https://krikbuzz-web-eight.vercel.app/matches/demo)
+
+The live tester runs one Railway API instance, one worker, Postgres, and Redis. `AI_PROVIDER=mock` keeps commentary and Ask deterministic. Signed-in fans stream over JWT WebSockets. Guests hydrate public REST snapshots; the local Match Centre polls those snapshots every 2.5s so a private window can keep watching. Full live topology is in [`ARCHITECTURE.md`](../ARCHITECTURE.md) and [`docs/12-live-deployment.md`](../docs/12-live-deployment.md).
+
+---
+
 ## 1. The 30-Second Mental Model
 
 Think of Krikbuzz Live as **three cooperating processes** sharing **two data stores**:
@@ -18,12 +30,14 @@ Think of Krikbuzz Live as **three cooperating processes** sharing **two data sto
    - Holds open **Native WebSocket** connections (`WS /ws?matchId=demo&since=...`).
    - Subscribes to Redis Pub/Sub so even if you run 2 or 10 API instances behind Nginx, every connected fan receives every ball.
 3. **`apps/web` (The Mobile-First Sports Product & PWA)**
-   - Next.js App Router frontend that hydrates from REST (`/state`), then streams live updates over WebSocket while tracking `lastProcessedSeq`.
+   - Next.js App Router frontend that hydrates from REST (`/state`).
+   - Signed-in fans then stream live updates over WebSocket while tracking `lastProcessedSeq`.
+   - Guests keep polling public REST (`/state`, `/balls?since=`) every 2.5s.
    - Never guesses or optimistically fakes the official scoreboard.
 
 **Data Stores**:
 - **PostgreSQL (Source of Truth)**: Stores every user, match, ball (`seq`), prediction, score, chat message, commentary, and outbox event. If anything crashes or disconnects, PostgreSQL is how we recover with zero data loss.
-- **Redis (Speed & Coordination)**: Carries live pub/sub broadcasts across API instances, enforces distributed `5 messages / 10s` chat rate limits via Lua, and caches hot leaderboards.
+- **Redis (Speed & Coordination)**: Carries live pub/sub broadcasts across API instances, enforces distributed `5 messages / 10s` chat rate limits via Lua, caches hot leaderboards, and stores hashed password-reset codes for 15 minutes.
 
 ---
 
@@ -39,3 +53,7 @@ Think of Krikbuzz Live as **three cooperating processes** sharing **two data sto
 | **Groq (`llama-3.1-8b-instant` & `llama-3.3-70b-versatile`) behind `AiProvider`** | Ultra-low latency (~150–300ms) is critical because Chat Moderation runs **synchronously** before persisting/broadcasting. Behind `AiProvider`, we can swap to Gemini or `MockAiProvider` (for CI) via one env var. | **Hardcoding OpenAI/Gemini SDK everywhere**: Slows down synchronous moderation and makes automated CI tests flaky and expensive. |
 | **Argon2id + JWT** | Argon2id is the modern OWASP memory-hard password hashing standard; stateless JWTs work cleanly for both REST `Authorization: Bearer` and WebSocket upgrades. | **Plain bcrypt / Server Sessions**: Sessions add DB/Redis lookups on every WS upgrade; Argon2id resists GPU cracking better than bcrypt. |
 | **Next.js 15 App Router + Tailwind + PWA** | Fast mobile-first UI development, clean feature-sliced structure, and straightforward Service Worker + `IndexedDB`/`localStorage` offline scorecard for Bonus points. | **Plain SPA without offline support**: Misses easy Bonus PWA offline scorecard points and clean SSR/routing ergonomics. |
+| **JWT WebSockets + guest REST polling** | Signed-in fans get zero-gap replay. Private-window visitors can still watch `demo` from public REST without opening anonymous sockets. | **Public unauthenticated WebSockets**: Would weaken the required JWT handshake and make reconnect replay harder to bound. |
+| **Vercel frontend + Railway API/worker** | Vercel hosts Next.js. Railway keeps the always-on API, worker timers, Postgres, and Redis. | **Vercel-only hosting**: Serverless cannot hold native `/ws` sockets or run the ball simulator. |
+
+Live tester choices that stay intentional: `AI_PROVIDER=mock`, one Railway API instance, and password-reset codes stored in Redis without email delivery. Local `pnpm dev` (`NODE_ENV=development`) returns `devResetCode` on the login page.

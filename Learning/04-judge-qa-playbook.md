@@ -2,6 +2,8 @@
 
 Keep this open right before your demo. Each answer has a **30-second crisp response** plus **deep-dive proof** pointing to our actual implementation.
 
+**Current demo URLs:** [live web](https://krikbuzz-web-eight.vercel.app) · [demo Match Centre](https://krikbuzz-web-eight.vercel.app/matches/demo) · [API health](https://api-production-dfecc57f.up.railway.app/api/health). Seeded logins: admin `admin@krikbuzz.live` / `Admin@12345`, fan `fan@krikbuzz.live` / `Fan@12345`. If `demo` is `COMPLETED`, sign in as admin, open `/admin`, **Reset**, then **Start**.
+
 ---
 
 ## Part A: The 3 Guaranteed Walkthrough Questions
@@ -13,7 +15,7 @@ Keep this open right before your demo. Each answer has a **30-second crisp respo
 
 ### Q2: "How do you prevent AI from hallucinating match statistics?"
 - **30-second answer**:
-  > "We use a strict SQL-first, LLM-second pipeline. The LLM never calculates scores and never writes arbitrary SQL. We classify the fan's question into predefined intents, run parameterized read-only SQL/Prisma aggregations against persisted `balls` and `match_innings`, and pass only that verified JSON to Groq to verbalize. We also verify that no ungrounded numbers were introduced, and for unsupported questions, missing data, or prompt injections we deterministically return `'I don't have enough match data to answer that question accurately.'`"
+  > "We use a strict SQL-first, LLM-second pipeline. The LLM never calculates scores and never writes arbitrary SQL. We classify the fan's question, including brief tool names such as `top_scorer` and `run_rate`, into predefined intents, run parameterized read-only SQL/Prisma aggregations against persisted `balls` and `match_innings`, and pass only that verified JSON to the `AiProvider` to verbalize. We also verify that no ungrounded numbers were introduced, and for unsupported questions, missing data, or prompt injections we deterministically return `'I don't have enough match data to answer that question accurately.'` The public tester currently uses `AI_PROVIDER=mock`."
 - **Where to show it**: `apps/api/src/modules/ai/ask-match.service.ts` + `tests/integration/ai.spec.ts`.
 
 ### Q3: "What breaks first at 100,000 concurrent fans, and how do you scale it?"
@@ -48,3 +50,12 @@ Keep this open right before your demo. Each answer has a **30-second crisp respo
 
 ### Q11: "How did you prove the 50-client `< 1 second` requirement?"
 > "We wrote a `k6` load test (`tests/load/ws-50-clients.js`) that opens 50 real WebSocket connections simultaneously, measures `Date.now() - Date.parse(event.timestamp)` on the **receiving clients** (not just server publish time), disconnects 10 clients mid-match to verify `?since=` replay, and enforces `p99 < 1000ms`, `sequence_gaps == 0`, and `replay_missing_events == 0`."
+
+### Q12: "Can a judge watch the live demo in a private window without signing in?"
+> "Yes. The Match Centre hydrates from public REST (`GET /api/matches/demo/state` and `/balls`). Signed-in fans then use JWT WebSockets for zero-gap replay. Guests stay read-only for predictions, chat send, and Ask. Locally, guests poll REST every 2.5s so the score keeps moving."
+
+### Q13: "Why does the live tester use mock AI instead of Groq?"
+> "CI and the public Railway tester set `AI_PROVIDER=mock` so commentary, Ask, and moderation stay deterministic and no Groq key is committed. The same `AiProvider` interface can switch to Groq with `GROQ_API_KEY` when a live model is required."
+
+### Q14: "How does Forgot Password work?"
+> "The login page calls `POST /api/auth/forgot-password`, which always returns the same message. If the account exists, a 6-digit code is hashed into Redis for 15 minutes. Local development shows `devResetCode` on the page. Production withholds that code and does not send email yet, so testers use the seeded passwords."

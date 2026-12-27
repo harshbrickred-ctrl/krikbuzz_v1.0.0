@@ -2,6 +2,8 @@
 
 Use this file to trace **exactly what happens under the hood** for every major feature in Krikbuzz Live.
 
+**Current status:** signed-in fans use the JWT WebSocket path below. Guests hydrate and poll public REST. Ask the Match now maps both natural questions and the brief tool names (`top_scorer`, `run_rate`, `over_runs(n)`, …). Forgot password is implemented locally; production stores the code in Redis and does not email it.
+
 ---
 
 ## 1. Live Ball Lifecycle (Persist Before Broadcast)
@@ -35,7 +37,7 @@ When a fan loses internet after `seq = 102` and reconnects while `seq = 106` is 
 ---
 
 ## 3. Prediction & Leaderboard Lifecycle
-1. **Before Over `N` starts**: Fan calls `POST /api/matches/demo/predictions` with `{ overNumber: 11, bucket: "6-10" }`.
+1. **Before Over `N` starts**: Fan calls `POST /api/matches/demo/predictions` with `{ innings, over, bucket }` (example `{ "innings": 1, "over": 11, "bucket": "6-10" }`). `overNumber` remains an accepted alias.
 2. **Atomic Lock Check**: API opens a transaction, acquires `FOR SHARE` on `matches` (serializing against the simulator's `FOR UPDATE`), checks `COUNT(*) FROM balls WHERE match_id=? AND innings_number=? AND over_number=11`.
    - If `> 0` (even a single Wide!) -> returns `409 PREDICTION_OVER_LOCKED`.
    - Inserts into `predictions`; if duplicate `(user_id, match_id, innings, over_number)` -> DB `UNIQUE` throws `P2002` -> returns `409 PREDICTION_ALREADY_EXISTS`.
@@ -72,7 +74,26 @@ When a fan loses internet after `seq = 102` and reconnects while `seq = 106` is 
 ## 6. SQL-First, LLM-Second "Ask the Match"
 1. Fan sends `POST /api/matches/demo/ask` with `{ question: "Who is the top scorer?" }`.
 2. **Prompt-Injection Filter**: Blocks override phrases (`ignore previous instructions`, `drop table`, etc.).
-3. **Intent Router**: Maps question to one of our 11 predefined intents (`TOP_SCORER`, `BATTER_RUNS`, `CURRENT_BATTERS`, `WICKETS_FALLEN`, `TOP_WICKET_TAKER`, `BOWLER_FIGURES`, `SIXES_COUNT`, `FOURS_COUNT`, `CURRENT_RUN_RATE`, `PREVIOUS_OVER_RUNS`, `TEAM_TOTAL`) or `UNSUPPORTED`.
+3. **Intent Router**: Maps the question, or a brief tool name such as `top_scorer` / `run_rate` / `over_runs(3)`, onto the catalog. Current intents: `TOP_SCORER`, `BATTER_RUNS`, `CURRENT_BATTERS`, `WICKETS_FALLEN`, `TOP_WICKET_TAKER`, `BOWLER_FIGURES`, `SIXES_COUNT`, `FOURS_COUNT`, `CURRENT_RUN_RATE`, `PREVIOUS_OVER_RUNS`, `TEAM_TOTAL`, `CURRENT_BOWLER`, `REQUIRED_RUN_RATE`, `CHASE_STATUS`, `PARTNERSHIP`, `EXTRAS`, `LAST_BALL`, `CURRENT_OVER`, `YET_TO_BAT`, `LAST_WICKET`, `MATCH_STATUS`, or `UNSUPPORTED`.
 4. **Predefined Read-Only SQL/Prisma Query**: Executes parameterized aggregation against PostgreSQL. Never runs LLM-generated SQL.
-5. **Refusal Gate**: If `UNSUPPORTED` or DB returns empty/0 balls -> returns `"I don't have enough match data to answer that question accurately."` (`grounded: false`).
-6. **LLM Verbalizer + Numeric Check**: Groq converts `<verified_match_data>` into 1–2 natural sentences; backend verifies no ungrounded numbers were invented (falling back to a deterministic template if needed).
+5. **Refusal Gate**: If `UNSUPPORTED` or DB returns empty/0 balls -> returns `"I don't have enough match data to answer that question accurately."` (`grounded: false`). `MATCH_STATUS` may answer when `lastSeq` is `0`.
+6. **LLM Verbalizer + Numeric Check**: The configured `AiProvider` converts `<verified_match_data>` into 1–2 natural sentences; backend verifies no ungrounded numbers were invented (falling back to a deterministic template if needed). The live tester uses `AI_PROVIDER=mock`.
+
+---
+
+## 7. Guest Match Centre (private window)
+1. Visitor opens `/matches/demo` with no JWT.
+2. The page hydrates from public `GET /api/matches/demo/state` and `GET /api/matches/demo/balls?since=0`.
+3. Local Match Centre then polls those public snapshots every 2.5s, plus leaderboard and chat, and shows a read-only `GUEST` snapshot.
+4. Predict, chat send, and Ask stay behind sign-in. After login, the same page switches to JWT `WS /ws?matchId=demo&since=<lastSeq>` with zero-gap replay.
+
+The last deployed Vercel build still hydrates a guest snapshot and then waits for sign-in. Guest polling is in the current local `useMatchWebSocket` hook and needs a frontend deploy to reach the public tester.
+
+---
+
+## 8. Forgot / Reset Password
+1. Fan clicks **Forgot password?** on `/login` and submits `POST /api/auth/forgot-password` with `{ email }`.
+2. The API always returns the same generic message. If the email exists, it stores a hashed 6-digit code in Redis for 15 minutes.
+3. When `NODE_ENV !== 'production'`, the response includes `devResetCode` and the login page shows **Local Dev Reset Code**.
+4. Fan submits `POST /api/auth/reset-password` with `{ email, code, newPassword }`. The API verifies the Redis hash, writes a new Argon2id password, and deletes the code.
+5. Production (`NODE_ENV=production` on Railway) does not return `devResetCode` and does not send email. Testers use the seeded accounts until email delivery is added.

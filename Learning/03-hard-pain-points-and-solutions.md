@@ -1,6 +1,8 @@
 # 03 — Hard Pain Points & How We Solved Them
 
-These are the **8 hardest engineering traps** in Krikbuzz Live. Judges love asking about these because naive implementations silently break under concurrency, disconnects, or AI failures.
+These are the hardest engineering traps in Krikbuzz Live. Judges love asking about these because naive implementations silently break under concurrency, disconnects, or AI failures.
+
+**Current status:** the original eight traps remain solved. Two later product constraints now sit beside them: guests must be able to watch without a JWT, and password reset must not leak account existence. The live tester still uses mock AI and has no reset-email sender.
 
 ---
 
@@ -35,3 +37,11 @@ These are the **8 hardest engineering traps** in Krikbuzz Live. Judges love aski
 ### Pain Point 8: Chat Spam & Moderation Outage Bypass
 - **What goes wrong naively**: Broadcasting chat first and moderating later (abusive text flashes on screens), or failing open when Groq times out, or using an in-memory rate limiter that breaks with 2 API instances.
 - **Our solution**: Atomic **Redis Lua sliding-window** (`5 msgs / 10s` -> `429`) + **synchronous fail-closed** Groq moderation (`2500ms` timeout) *before* DB write/broadcast: abusive -> `422`, outage/timeout -> `503`, zero leakage to DB or WebSockets.
+
+### Pain Point 9: Private-Window Viewing Without Opening Public WebSockets
+- **What goes wrong naively**: Either anonymous sockets subscribe to the live hub, or a guest hydrates once and then stares at a frozen score while the match continues.
+- **Our solution**: Keep `WS /ws` JWT-only. Guests hydrate public REST, then the local Match Centre polls `GET /api/matches/:id/state` and `/balls?since=` every 2.5s. Official scores still come only from the server. The public Vercel tester will pick up that poll loop on the next frontend deploy.
+
+### Pain Point 10: Password Reset Without Leaking Accounts or Shipping Email Yet
+- **What goes wrong naively**: Returning "email not found", storing reset codes in plaintext, or showing the production code in the API response.
+- **Our solution**: `POST /api/auth/forgot-password` always returns the same message. Codes are hashed, stored in Redis for 15 minutes, and consumed once. Local development returns `devResetCode` so the login page can complete the flow. Production withholds the code; email delivery is still out of scope for the live tester.

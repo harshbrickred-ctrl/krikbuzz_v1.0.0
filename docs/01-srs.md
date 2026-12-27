@@ -98,7 +98,7 @@ Role enforcement **MUST** be performed server-side on every protected HTTP endpo
   - Broadcasts `commentary_update` over WebSocket once persisted.
 - **FR-M6-02 (Ask the Match — SQL-First, LLM-Second)**:
   - Authenticated fans submit natural-language match questions via `POST /api/matches/:id/ask`.
-  - Backend classifies the question into a documented catalog of supported intents (top scorer, batter runs, current batters, wickets fallen, top wicket-taker, bowler figures, sixes/fours count, current run rate, previous over runs, team total/score).
+  - Backend classifies the question into a documented catalog of supported intents (top scorer, batter runs, current batters, wickets fallen, top wicket-taker, bowler figures, sixes/fours count, current run rate, previous over runs, team total/score, current bowler, required run rate, chase status, partnership, extras, last ball, current over, yet to bat, last wicket, match status/result).
   - Backend executes **predefined, parameterized, read-only SQL/Prisma queries**—never LLM-generated arbitrary SQL.
   - Verified structured query output is passed to the LLM solely to formulate a concise natural-language answer.
   - If intent is unsupported, data is missing (e.g., 0 balls bowled, unknown player), or prompt injection is detected, respond deterministically with: `"I don't have enough match data to answer that question accurately."`

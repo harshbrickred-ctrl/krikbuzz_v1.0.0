@@ -55,7 +55,7 @@ describe('ask-match.classifier', () => {
     });
   });
 
-  describe('classifyAskIntent (all 11 supported intents + UNSUPPORTED)', () => {
+  describe('classifyAskIntent (supported catalog intents + UNSUPPORTED)', () => {
     it.each([
       ['Who is the top scorer in this match?', 'TOP_SCORER', null],
       ['How many runs has Virat Kohli scored?', 'BATTER_RUNS', 'Virat Kohli'],
@@ -70,6 +70,30 @@ describe('ask-match.classifier', () => {
       ['What is the current run rate?', 'CURRENT_RUN_RATE', null],
       ['How many runs were scored in the last over?', 'PREVIOUS_OVER_RUNS', null],
       ['What is the current score?', 'TEAM_TOTAL', null],
+      ['Who is bowling right now?', 'CURRENT_BOWLER', null],
+      ['What is the required run rate?', 'REQUIRED_RUN_RATE', null],
+      ['What is the RRR?', 'REQUIRED_RUN_RATE', null],
+      ['How many runs are needed?', 'CHASE_STATUS', null],
+      ['How many balls are left?', 'CHASE_STATUS', null],
+      ['What is the current partnership?', 'PARTNERSHIP', null],
+      ['How many extras have been conceded?', 'EXTRAS', null],
+      ['How many wides have been bowled?', 'EXTRAS', null],
+      ['What happened on the last ball?', 'LAST_BALL', null],
+      ['How many runs in this over?', 'CURRENT_OVER', null],
+      ['Who is yet to bat?', 'YET_TO_BAT', null],
+      ['Who got out last?', 'LAST_WICKET', null],
+      ['Who won the match?', 'MATCH_STATUS', null],
+      ['Has the match started?', 'MATCH_STATUS', null],
+      ['top_scorer', 'TOP_SCORER', null],
+      ['top_wicket_taker', 'TOP_WICKET_TAKER', null],
+      ['team_score', 'TEAM_TOTAL', null],
+      ['wickets_fallen', 'WICKETS_FALLEN', null],
+      ['run_rate', 'CURRENT_RUN_RATE', null],
+      ['over_runs(3)', 'PREVIOUS_OVER_RUNS', null],
+      ['last_n_balls(6)', 'LAST_BALL', null],
+      ['boundary_count', 'FOURS_COUNT', null],
+      ['player_stats(Virat Kohli)', 'BATTER_RUNS', 'Virat Kohli'],
+      ['refuse', 'UNSUPPORTED', null],
       ['Who will win this match?', 'UNSUPPORTED', null],
       ['What is the weather forecast in Mumbai?', 'UNSUPPORTED', null],
       ['Who won the 2011 World Cup?', 'UNSUPPORTED', null],

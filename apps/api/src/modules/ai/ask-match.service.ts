@@ -2,7 +2,14 @@ import { BadRequestException, Inject, Injectable, Optional } from '@nestjs/commo
 import pino from 'pino';
 import type { AiProvider } from '@krikbuzz/ai-provider';
 import { ERROR_CODES, INSUFFICIENT_DATA_REFUSAL } from '@krikbuzz/api-contracts';
-import { calculateRunRate, formatOvers } from '@krikbuzz/cricket-engine';
+import {
+  calculateRemainingBalls,
+  calculateRemainingRuns,
+  calculateRequiredRunRate,
+  calculateRunRate,
+  formatOvers,
+} from '@krikbuzz/cricket-engine';
+import { ExtraType, MatchStatus } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { MatchLookupService } from '../matches/match-lookup.service';
 import { RealtimeMetricsService } from '../realtime/realtime-metrics.service';
@@ -110,7 +117,7 @@ export class AskMatchService {
       return this.buildRefusal(match.slug, question, 'UNSUPPORTED', match.lastSeq);
     }
 
-    if (match.lastSeq === 0) {
+    if (match.lastSeq === 0 && classification.intent !== 'MATCH_STATUS') {
       return this.buildRefusal(match.slug, question, classification.intent, match.lastSeq);
     }
 
@@ -122,6 +129,8 @@ export class AskMatchService {
       playerId: classification.playerName
         ? (playerByName.get(classification.playerName) ?? null)
         : null,
+      matchStatus: match.status,
+      resultText: match.resultText,
     });
 
     if (!queryResult) {
@@ -256,8 +265,11 @@ export class AskMatchService {
     intent: AskIntent;
     playerName: string | null;
     playerId: string | null;
+    matchStatus: MatchStatus;
+    resultText: string | null;
   }): Promise<VerifiedQueryResult | null> {
-    const { matchId, currentInnings, intent, playerName, playerId } = params;
+    const { matchId, currentInnings, intent, playerName, playerId, matchStatus, resultText } =
+      params;
 
     switch (intent) {
       case 'TOP_SCORER': {
@@ -651,6 +663,374 @@ export class AskMatchService {
         return {
           data,
           deterministicAnswer: `${data.battingTeam} are ${data.runs}/${data.wickets} after ${oversDisplay} overs in Innings ${currentInnings} (CRR ${crr}).`,
+        };
+      }
+
+      case 'CURRENT_BOWLER': {
+        const activeInnings = await this.prisma.matchInnings.findUnique({
+          where: {
+            matchId_inningsNumber: { matchId, inningsNumber: currentInnings },
+          },
+        });
+        if (!activeInnings?.currentBowlerId) return null;
+        const bowler = await this.prisma.player.findUnique({
+          where: { id: activeInnings.currentBowlerId },
+          select: { name: true },
+        });
+        if (!bowler) return null;
+        const data = {
+          playerName: bowler.name,
+          innings: currentInnings,
+        };
+        return {
+          data,
+          deterministicAnswer: `${bowler.name} is bowling in Innings ${currentInnings}.`,
+        };
+      }
+
+      case 'REQUIRED_RUN_RATE':
+      case 'CHASE_STATUS': {
+        const activeInnings = await this.prisma.matchInnings.findUnique({
+          where: {
+            matchId_inningsNumber: { matchId, inningsNumber: currentInnings },
+          },
+          include: { battingTeam: { select: { name: true, code: true } } },
+        });
+        if (!activeInnings) return null;
+
+        if (currentInnings !== 2 || !activeInnings.targetRuns) {
+          const data = {
+            innings: currentInnings,
+            chaseInnings: 2,
+            chaseStarted: 0,
+          };
+          return {
+            data,
+            deterministicAnswer:
+              intent === 'REQUIRED_RUN_RATE'
+                ? 'The chase has not started. Required run rate applies in Innings 2.'
+                : 'The chase has not started. Target and required runs apply in Innings 2.',
+          };
+        }
+
+        const remainingRuns = calculateRemainingRuns(activeInnings.targetRuns, activeInnings.totalRuns);
+        const remainingBalls = calculateRemainingBalls(activeInnings.legalBalls);
+        const remainingOversDisplay = formatOvers(remainingBalls);
+        const rrr = calculateRequiredRunRate(
+          activeInnings.targetRuns,
+          activeInnings.totalRuns,
+          activeInnings.legalBalls,
+        );
+        const data = {
+          innings: currentInnings,
+          battingTeam: activeInnings.battingTeam.name,
+          battingTeamCode: activeInnings.battingTeam.code,
+          targetRuns: activeInnings.targetRuns,
+          runs: activeInnings.totalRuns,
+          wickets: activeInnings.wickets,
+          legalBalls: activeInnings.legalBalls,
+          remainingRuns,
+          remainingBalls,
+          remainingOversDisplay,
+          rrr: rrr ?? 0,
+          chaseStarted: 1,
+        };
+
+        if (intent === 'REQUIRED_RUN_RATE') {
+          return {
+            data,
+            deterministicAnswer: `The required run rate is ${data.rrr}. ${data.battingTeam} need ${remainingRuns} runs from ${remainingBalls} balls.`,
+          };
+        }
+
+        return {
+          data,
+          deterministicAnswer: `${data.battingTeam} need ${remainingRuns} runs from ${remainingBalls} balls (${remainingOversDisplay} overs) to reach the target of ${data.targetRuns}.`,
+        };
+      }
+
+      case 'PARTNERSHIP': {
+        const activeInnings = await this.prisma.matchInnings.findUnique({
+          where: {
+            matchId_inningsNumber: { matchId, inningsNumber: currentInnings },
+          },
+        });
+        if (!activeInnings?.strikerId) return null;
+
+        const inningsBalls = await this.prisma.ball.findMany({
+          where: { inningsId: activeInnings.id },
+          orderBy: { seq: 'asc' },
+          select: { totalRuns: true, isWicket: true },
+        });
+        let start = 0;
+        for (let i = 0; i < inningsBalls.length; i += 1) {
+          if (inningsBalls[i]?.isWicket) {
+            start = i + 1;
+          }
+        }
+        const current = inningsBalls.slice(start);
+        const partnershipRuns = current.reduce((sum, ball) => sum + ball.totalRuns, 0);
+        const partnershipBalls = current.length;
+
+        const batterIds = [
+          activeInnings.strikerId,
+          ...(activeInnings.nonStrikerId ? [activeInnings.nonStrikerId] : []),
+        ];
+        const batters = await this.prisma.player.findMany({
+          where: { id: { in: batterIds } },
+          select: { id: true, name: true },
+        });
+        const names = new Map(batters.map((p) => [p.id, p.name]));
+        const strikerName = names.get(activeInnings.strikerId);
+        if (!strikerName) return null;
+        const nonStrikerName = activeInnings.nonStrikerId
+          ? (names.get(activeInnings.nonStrikerId) ?? null)
+          : null;
+
+        const data = {
+          innings: currentInnings,
+          runs: partnershipRuns,
+          balls: partnershipBalls,
+          striker: strikerName,
+          nonStriker: nonStrikerName,
+        };
+        const pair = nonStrikerName ? `${strikerName} and ${nonStrikerName}` : strikerName;
+        return {
+          data,
+          deterministicAnswer: `The current partnership is ${partnershipRuns} runs from ${partnershipBalls} balls between ${pair} in Innings ${currentInnings}.`,
+        };
+      }
+
+      case 'EXTRAS': {
+        const extrasRows = await this.prisma.ball.findMany({
+          where: { matchId, inningsNumber: currentInnings },
+          select: { extras: true, extraType: true },
+        });
+        const extras = { total: 0, wides: 0, noBalls: 0, byes: 0, legByes: 0 };
+        for (const ball of extrasRows) {
+          extras.total += ball.extras;
+          if (ball.extraType === ExtraType.WIDE) extras.wides += ball.extras;
+          if (ball.extraType === ExtraType.NO_BALL) extras.noBalls += ball.extras;
+          if (ball.extraType === ExtraType.BYE) extras.byes += ball.extras;
+          if (ball.extraType === ExtraType.LEG_BYE) extras.legByes += ball.extras;
+        }
+        const data = {
+          innings: currentInnings,
+          extras: extras.total,
+          wides: extras.wides,
+          noBalls: extras.noBalls,
+          byes: extras.byes,
+          legByes: extras.legByes,
+        };
+        return {
+          data,
+          deterministicAnswer: `Innings ${currentInnings} has ${extras.total} extras (${extras.wides} wides, ${extras.noBalls} no-balls, ${extras.byes} byes, ${extras.legByes} leg-byes).`,
+        };
+      }
+
+      case 'LAST_BALL': {
+        const lastBall = await this.prisma.ball.findFirst({
+          where: { matchId, inningsNumber: currentInnings },
+          orderBy: { seq: 'desc' },
+          include: {
+            striker: { select: { name: true } },
+            bowler: { select: { name: true } },
+            dismissedPlayer: { select: { name: true } },
+          },
+        });
+        if (!lastBall) return null;
+
+        const data = {
+          innings: currentInnings,
+          seq: lastBall.seq,
+          overNumber: lastBall.overNumber,
+          ballNumber: lastBall.ballNumber,
+          ballDisplay: `${lastBall.overNumber}.${lastBall.ballNumber}`,
+          striker: lastBall.striker.name,
+          bowler: lastBall.bowler.name,
+          batterRuns: lastBall.batterRuns,
+          extras: lastBall.extras,
+          extraType: lastBall.extraType,
+          totalRuns: lastBall.totalRuns,
+          isWicket: lastBall.isWicket ? 1 : 0,
+          wicketType: lastBall.wicketType,
+          dismissedPlayer: lastBall.dismissedPlayer?.name ?? null,
+        };
+
+        let outcome = `${lastBall.striker.name} scored ${lastBall.batterRuns} off ${lastBall.bowler.name}`;
+        if (lastBall.isWicket) {
+          const dismissed = lastBall.dismissedPlayer?.name ?? lastBall.striker.name;
+          outcome = `Wicket: ${dismissed} is out (${lastBall.wicketType.toLowerCase().replace('_', ' ')}) off ${lastBall.bowler.name}`;
+        } else if (lastBall.extraType === ExtraType.WIDE || lastBall.extraType === ExtraType.NO_BALL) {
+          outcome = `${lastBall.extraType === ExtraType.WIDE ? 'Wide' : 'No-ball'} from ${lastBall.bowler.name} added ${lastBall.totalRuns}`;
+        } else if (lastBall.batterRuns === 4) {
+          outcome = `FOUR! ${lastBall.striker.name} hit 4 off ${lastBall.bowler.name}`;
+        } else if (lastBall.batterRuns === 6) {
+          outcome = `SIX! ${lastBall.striker.name} hit 6 off ${lastBall.bowler.name}`;
+        } else if (lastBall.batterRuns === 0 && lastBall.extras === 0) {
+          outcome = `Dot ball by ${lastBall.bowler.name} to ${lastBall.striker.name}`;
+        }
+
+        return {
+          data,
+          deterministicAnswer: `${outcome} on ball ${lastBall.overNumber}.${lastBall.ballNumber} of Innings ${currentInnings}.`,
+        };
+      }
+
+      case 'CURRENT_OVER': {
+        const activeInnings = await this.prisma.matchInnings.findUnique({
+          where: {
+            matchId_inningsNumber: { matchId, inningsNumber: currentInnings },
+          },
+        });
+        if (!activeInnings) return null;
+        const overNumber =
+          activeInnings.legalBalls <= 0 ? 1 : Math.ceil(activeInnings.legalBalls / 6);
+        const overBalls = await this.prisma.ball.findMany({
+          where: { matchId, inningsNumber: currentInnings, overNumber },
+          orderBy: { seq: 'asc' },
+          select: { totalRuns: true, isWicket: true, isLegal: true },
+        });
+        const runs = overBalls.reduce((sum, ball) => sum + ball.totalRuns, 0);
+        const wickets = overBalls.filter((ball) => ball.isWicket).length;
+        const deliveries = overBalls.length;
+        const data = {
+          innings: currentInnings,
+          overNumber,
+          runs,
+          wickets,
+          deliveries,
+        };
+        return {
+          data,
+          deterministicAnswer: `Over ${overNumber} in Innings ${currentInnings} has ${runs} run${runs === 1 ? '' : 's'} and ${wickets} wicket${wickets === 1 ? '' : 's'} from ${deliveries} deliver${deliveries === 1 ? 'y' : 'ies'}.`,
+        };
+      }
+
+      case 'YET_TO_BAT': {
+        const activeInnings = await this.prisma.matchInnings.findUnique({
+          where: {
+            matchId_inningsNumber: { matchId, inningsNumber: currentInnings },
+          },
+        });
+        if (!activeInnings) return null;
+
+        const [squad, inningsBalls] = await Promise.all([
+          this.prisma.player.findMany({
+            where: { teamId: activeInnings.battingTeamId },
+            orderBy: { battingOrder: 'asc' },
+            select: { id: true, name: true },
+          }),
+          this.prisma.ball.findMany({
+            where: { inningsId: activeInnings.id },
+            select: { strikerId: true, nonStrikerId: true },
+          }),
+        ]);
+
+        const batted = new Set<string>();
+        for (const ball of inningsBalls) {
+          batted.add(ball.strikerId);
+          batted.add(ball.nonStrikerId);
+        }
+        if (activeInnings.strikerId) batted.add(activeInnings.strikerId);
+        if (activeInnings.nonStrikerId) batted.add(activeInnings.nonStrikerId);
+
+        const yetToBat = squad.filter((player) => !batted.has(player.id)).map((player) => player.name);
+        const data = {
+          innings: currentInnings,
+          yetToBatCount: yetToBat.length,
+          yetToBat: yetToBat.join(', '),
+        };
+        if (yetToBat.length === 0) {
+          return {
+            data,
+            deterministicAnswer: `No batters are yet to bat in Innings ${currentInnings}.`,
+          };
+        }
+        return {
+          data,
+          deterministicAnswer: `Yet to bat in Innings ${currentInnings}: ${yetToBat.join(', ')}.`,
+        };
+      }
+
+      case 'LAST_WICKET': {
+        const lastWicket = await this.prisma.ball.findFirst({
+          where: { matchId, inningsNumber: currentInnings, isWicket: true },
+          orderBy: { seq: 'desc' },
+          include: {
+            bowler: { select: { name: true } },
+            dismissedPlayer: { select: { name: true } },
+          },
+        });
+        if (!lastWicket) {
+          const data = {
+            innings: currentInnings,
+            wickets: 0,
+          };
+          return {
+            data,
+            deterministicAnswer: `No wicket has fallen yet in Innings ${currentInnings}.`,
+          };
+        }
+        const dismissedName = lastWicket.dismissedPlayer?.name ?? 'A batter';
+        const data = {
+          innings: currentInnings,
+          playerName: dismissedName,
+          bowler: lastWicket.bowler.name,
+          wicketType: lastWicket.wicketType,
+          overNumber: lastWicket.overNumber,
+          ballNumber: lastWicket.ballNumber,
+          ballDisplay: `${lastWicket.overNumber}.${lastWicket.ballNumber}`,
+          seq: lastWicket.seq,
+          wickets: 1,
+        };
+        return {
+          data,
+          deterministicAnswer: `${dismissedName} was out (${lastWicket.wicketType.toLowerCase().replace('_', ' ')}) off ${lastWicket.bowler.name} at ${lastWicket.overNumber}.${lastWicket.ballNumber} in Innings ${currentInnings}.`,
+        };
+      }
+
+      case 'MATCH_STATUS': {
+        const match = await this.prisma.match.findUnique({
+          where: { id: matchId },
+          include: {
+            homeTeam: { select: { name: true, code: true } },
+            awayTeam: { select: { name: true, code: true } },
+          },
+        });
+        if (!match) return null;
+
+        const data = {
+          status: matchStatus,
+          currentInnings,
+          resultText: resultText,
+          homeTeam: match.homeTeam.name,
+          awayTeam: match.awayTeam.name,
+        };
+
+        if (matchStatus === MatchStatus.COMPLETED) {
+          return {
+            data,
+            deterministicAnswer:
+              resultText ??
+              `${match.homeTeam.name} vs ${match.awayTeam.name} is completed.`,
+          };
+        }
+        if (matchStatus === MatchStatus.SCHEDULED) {
+          return {
+            data,
+            deterministicAnswer: `${match.homeTeam.name} vs ${match.awayTeam.name} has not started yet.`,
+          };
+        }
+        if (matchStatus === MatchStatus.INNINGS_BREAK) {
+          return {
+            data,
+            deterministicAnswer: `${match.homeTeam.name} vs ${match.awayTeam.name} is at the innings break.`,
+          };
+        }
+        return {
+          data,
+          deterministicAnswer: `${match.homeTeam.name} vs ${match.awayTeam.name} is live in Innings ${currentInnings}.`,
         };
       }
 

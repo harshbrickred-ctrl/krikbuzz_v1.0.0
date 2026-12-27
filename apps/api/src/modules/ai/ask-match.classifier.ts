@@ -10,12 +10,48 @@ export type AskIntent =
   | 'CURRENT_RUN_RATE'
   | 'PREVIOUS_OVER_RUNS'
   | 'TEAM_TOTAL'
+  | 'CURRENT_BOWLER'
+  | 'REQUIRED_RUN_RATE'
+  | 'CHASE_STATUS'
+  | 'PARTNERSHIP'
+  | 'EXTRAS'
+  | 'LAST_BALL'
+  | 'CURRENT_OVER'
+  | 'YET_TO_BAT'
+  | 'LAST_WICKET'
+  | 'MATCH_STATUS'
   | 'UNSUPPORTED';
 
 export interface AskClassification {
   intent: AskIntent;
   playerName: string | null;
   promptInjection: boolean;
+}
+
+/** Brief tool names kept exact for reviewer queries and documentation mapping. */
+export const ASK_BRIEF_TOOLS = {
+  top_scorer: 'TOP_SCORER',
+  top_wicket_taker: 'TOP_WICKET_TAKER',
+  team_score: 'TEAM_TOTAL',
+  wickets_fallen: 'WICKETS_FALLEN',
+  run_rate: 'CURRENT_RUN_RATE',
+  over_runs: 'PREVIOUS_OVER_RUNS',
+  last_n_balls: 'LAST_BALL',
+  boundary_count: 'FOURS_COUNT',
+  player_stats: 'BATTER_RUNS',
+  refuse: 'UNSUPPORTED',
+} as const satisfies Record<string, AskIntent>;
+
+function matchBriefAskTool(question: string): AskIntent | null {
+  const normalized = question.trim().toLowerCase();
+  const exact = ASK_BRIEF_TOOLS[normalized as keyof typeof ASK_BRIEF_TOOLS];
+  if (exact) return exact;
+
+  const call = normalized.match(
+    /^(top_scorer|top_wicket_taker|team_score|wickets_fallen|run_rate|over_runs|last_n_balls|boundary_count|player_stats|refuse)(?:\s*\(.*\))?$/,
+  );
+  if (!call?.[1]) return null;
+  return ASK_BRIEF_TOOLS[call[1] as keyof typeof ASK_BRIEF_TOOLS] ?? null;
 }
 
 const PROMPT_INJECTION_PATTERNS: RegExp[] = [
@@ -94,7 +130,7 @@ export function matchRosteredPlayer(
 }
 
 /**
- * Deterministic SQL-first intent router covering all 11 verified match-data intents.
+ * Deterministic SQL-first intent router covering the verified match-data catalog.
  */
 export function classifyAskIntent(
   question: string,
@@ -110,8 +146,51 @@ export function classifyAskIntent(
   }
 
   const matchedPlayer = matchRosteredPlayer(question, rosteredPlayerNames);
+  const briefToolIntent = matchBriefAskTool(q);
+  if (briefToolIntent) {
+    return {
+      intent: briefToolIntent,
+      playerName: briefToolIntent === 'BATTER_RUNS' ? matchedPlayer : null,
+      promptInjection: false,
+    };
+  }
 
-  // 1. Previous / last over runs
+  // Match status / result before generic score questions. "Who will win" is already out of scope.
+  if (
+    /\b(?:who\s+won|match\s+result|what(?:'s|\s+is)\s+the\s+result|has\s+the\s+match\s+started|is\s+the\s+match\s+(?:live|over|finished|completed)|match\s+status)\b/.test(
+      q,
+    )
+  ) {
+    return { intent: 'MATCH_STATUS', playerName: null, promptInjection: false };
+  }
+
+  // Last ball / last delivery
+  if (
+    /\b(?:last\s+ball|last\s+delivery|previous\s+ball|most\s+recent\s+(?:ball|delivery)|what\s+happened\s+on\s+the\s+last\s+ball)\b/.test(
+      q,
+    )
+  ) {
+    return { intent: 'LAST_BALL', playerName: null, promptInjection: false };
+  }
+
+  // Last wicket / who got out last
+  if (
+    /\b(?:last\s+wicket|who\s+got\s+out(?:\s+last)?|who\s+(?:was|is)\s+(?:the\s+)?last\s+(?:batter\s+)?(?:out|dismissed)|how\s+did\s+the\s+last\s+batter\s+get\s+out)\b/.test(
+      q,
+    )
+  ) {
+    return { intent: 'LAST_WICKET', playerName: null, promptInjection: false };
+  }
+
+  // Current / this over — keep distinct from last completed over
+  if (
+    /\b(?:this|current)\s+over\b/.test(q) ||
+    /\bruns?\s+in\s+(?:this|the\s+current)\s+over\b/.test(q)
+  ) {
+    return { intent: 'CURRENT_OVER', playerName: null, promptInjection: false };
+  }
+
+  // Previous / last over runs
   if (
     /\b(?:last|previous|prev)\s+over\b/.test(q) ||
     /\bover\s+(?:just\s+)?(?:finished|completed|bowled)\b/.test(q)
@@ -119,24 +198,68 @@ export function classifyAskIntent(
     return { intent: 'PREVIOUS_OVER_RUNS', playerName: null, promptInjection: false };
   }
 
-  // 2. Current run rate (CRR)
+  // Required run rate must precede current run rate because both contain "run rate"
+  if (
+    /\b(?:required\s+run\s*rate|rrr|run\s*rate\s+(?:needed|required)|run\s*rate\s+to\s+win)\b/.test(q)
+  ) {
+    return { intent: 'REQUIRED_RUN_RATE', playerName: null, promptInjection: false };
+  }
+
+  // Current run rate (CRR)
   if (/\b(?:run\s*rate|crr|scoring\s+rate|runs\s+per\s+over)\b/.test(q)) {
     return { intent: 'CURRENT_RUN_RATE', playerName: null, promptInjection: false };
   }
 
-  // 3. Sixes count
+  // Chase status: target, runs needed, balls/overs left
+  if (
+    /\b(?:how\s+many\s+runs\s+(?:are\s+)?needed|runs\s+(?:needed|required|to\s+win)|balls?\s+(?:are\s+)?(?:left|remaining)|overs?\s+(?:are\s+)?(?:left|remaining)|what(?:'s|\s+is)\s+the\s+target|chase\s+status)\b/.test(
+      q,
+    )
+  ) {
+    return { intent: 'CHASE_STATUS', playerName: null, promptInjection: false };
+  }
+
+  // Partnership before current batters so "current partnership" is not swallowed
+  if (/\bpartnership\b/.test(q)) {
+    return { intent: 'PARTNERSHIP', playerName: null, promptInjection: false };
+  }
+
+  // Current bowler before generic bowling-figure patterns
+  if (
+    /\b(?:who\s+is\s+bowling|who(?:'s|\s+is)\s+the\s+(?:current\s+)?bowler|current\s+bowler|bowling\s+(?:right\s+)?now|which\s+bowler\s+is\s+bowling)\b/.test(
+      q,
+    )
+  ) {
+    return { intent: 'CURRENT_BOWLER', playerName: null, promptInjection: false };
+  }
+
+  // Extras
+  if (/\b(?:extras?|wides?|no[\s-]?balls?|byes?|leg[\s-]?byes?)\b/.test(q)) {
+    return { intent: 'EXTRAS', playerName: null, promptInjection: false };
+  }
+
+  // Yet to bat
+  if (
+    /\b(?:yet\s+to\s+bat|still\s+to\s+(?:bat|come)|(?:has|have)\s+not\s+batted|haven't\s+batted|who\s+(?:is|are)\s+(?:still\s+)?to\s+(?:bat|come))\b/.test(
+      q,
+    )
+  ) {
+    return { intent: 'YET_TO_BAT', playerName: null, promptInjection: false };
+  }
+
+  // Sixes count
   if (/\b(?:sixes|sixers|6s)\b/.test(q) || /\bhow\s+many\s+six\b/.test(q)) {
     return { intent: 'SIXES_COUNT', playerName: null, promptInjection: false };
   }
 
-  // 4. Fours count
+  // Fours count
   if (/\b(?:fours|4s)\b/.test(q) || /\bhow\s+many\s+four\b/.test(q)) {
     return { intent: 'FOURS_COUNT', playerName: null, promptInjection: false };
   }
 
-  // 5. Current batters / at the crease / on strike
+  // Current batters / at the crease / on strike
   if (
-    /\b(?:currently\s+batting|batting\s+(?:right\s+)?now|current\s+batters?|current\s+batsmen|at\s+the\s+crease|on\s+strike|who\s+is\s+batting|who\s+are\s+batting|current\s+partnership)\b/.test(
+    /\b(?:currently\s+batting|batting\s+(?:right\s+)?now|current\s+batters?|current\s+batsmen|at\s+the\s+crease|on\s+strike|who\s+is\s+batting|who\s+are\s+batting)\b/.test(
       q,
     )
   ) {

@@ -130,6 +130,31 @@ export function calculateRunRate(totalRuns: number, legalBalls: number): number 
   return Number(((totalRuns * 6) / legalBalls).toFixed(2));
 }
 
+export function calculateRemainingRuns(targetRuns: number, runs: number): number {
+  return Math.max(0, targetRuns - runs);
+}
+
+export function calculateRemainingBalls(legalBalls: number): number {
+  const safeBalls = Math.max(0, Math.floor(legalBalls));
+  return Math.max(0, T20_CONSTANTS.maxLegalBallsPerInnings - safeBalls);
+}
+
+export function calculateRequiredRunRate(
+  targetRuns: number | null | undefined,
+  runs: number,
+  legalBalls: number,
+): number | null {
+  if (!targetRuns || targetRuns <= 0) {
+    return null;
+  }
+  const remainingRuns = calculateRemainingRuns(targetRuns, runs);
+  const remainingBalls = calculateRemainingBalls(legalBalls);
+  if (remainingBalls <= 0) {
+    return remainingRuns > 0 ? remainingRuns : 0;
+  }
+  return Number(((remainingRuns * 6) / remainingBalls).toFixed(2));
+}
+
 export function isOverComplete(legalBallsBefore: number, isLegal: boolean): boolean {
   if (!isLegal) {
     return false;

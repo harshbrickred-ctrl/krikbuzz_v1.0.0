@@ -2,6 +2,12 @@
 
 A real-time, AI-powered live cricket match platform engineered with **zero-gap WebSocket reconnect replay**, **persist-before-broadcast transactional outbox**, **pure domain scoring**, **SQL-grounded Ask the Match**, **fail-closed AI chat moderation**, **over-by-over predictions**, and **horizontal multi-instance Redis Pub/Sub scaling**.
 
+**Live demo:** [https://krikbuzz-web-eight.vercel.app](https://krikbuzz-web-eight.vercel.app) · **Match Centre:** [https://krikbuzz-web-eight.vercel.app/matches/demo](https://krikbuzz-web-eight.vercel.app/matches/demo) · **API health:** [https://api-production-dfecc57f.up.railway.app/api/health](https://api-production-dfecc57f.up.railway.app/api/health) · **Architecture:** [ARCHITECTURE.md](./ARCHITECTURE.md)
+
+Open the live link in a private / incognito window. Guests can watch the score, scorecard, and commentary from public REST snapshots. Sign in for WebSocket streaming, predictions, chat, and Ask the Match.
+
+GitHub records this public repository as created on **2026-12-26T08:05:15Z**. Changing visibility later does not change that creation timestamp.
+
 ---
 
 ## Architecture Overview
@@ -71,6 +77,8 @@ cp .env.example .env
 docker compose up -d
 ```
 
+Copy [`.env.example`](./.env.example) to `.env`. Never commit `.env`, production `JWT_SECRET`, `GROQ_API_KEY`, database passwords, or platform tokens.
+
 ### 2. Install Dependencies, Migrate & Seed
 ```bash
 pnpm install
@@ -79,9 +87,15 @@ pnpm prisma:migrate:deploy
 pnpm db:seed
 ```
 
-Seeded demo accounts:
-- **Admin**: `admin@krikbuzz.live` / `Admin@12345`
-- **Fan**: `fan@krikbuzz.live` / `Fan@12345`
+### Test logins
+
+| Role | Email | Password | What to check |
+| :--- | :--- | :--- | :--- |
+| Admin | `admin@krikbuzz.live` | `Admin@12345` | `/admin` simulator controls and `GET /api/metrics`. Fans receive `403` on `POST /api/matches/:id/simulate`. |
+| Fan | `fan@krikbuzz.live` | `Fan@12345` | Match Centre, predictions, chat, and Ask the Match. |
+| Guest | none | none | Open the live link in a private window and watch `demo` without signing in. |
+
+Public `POST /api/auth/signup` always assigns `role: "fan"` and ignores any client-supplied `role`.
 
 ### 3. Run API, Worker & Web
 ```bash
@@ -109,24 +123,57 @@ docker compose --profile scale up --build -d
 
 ---
 
-## REST & WebSocket Contract Summary
+## Required contract
 
-| Method / Protocol | Endpoint | Auth | Purpose |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Public | Liveness & DB/Redis dependency check + `instanceId` |
-| `POST` | `/api/auth/signup` | Public | Register fan (`Role.FAN` always enforced server-side) |
-| `POST` | `/api/auth/login` | Public | Issue HS256 JWT (`role: "fan" \| "admin"`) |
-| `GET` | `/api/auth/me` | JWT | Current authenticated user profile |
-| `GET` | `/api/matches` | Public | List seeded matches (e.g. `demo` — India vs. Australia T20) |
-| `GET` | `/api/matches/:id` | Public | Full match state, innings scoreboard, batting/bowling cards & AI innings summaries |
-| `GET` | `/api/matches/:id/balls?since=:seq` | Public | Ordered ball replay (`seq > since`, never silently truncated) |
-| `POST` | `/api/matches/:id/simulate` | Admin | `start`, `stop`, `reset`, `status` T20 ball simulator controls |
-| `GET` / `POST` | `/api/matches/:id/predictions` | Public / JWT | Submit/view over run-bucket predictions (`0-5`, `6-10`, `11+`), locked on first delivery |
-| `GET` | `/api/matches/:id/leaderboard` | Public | Ranked prediction leaderboard (`10` exact / `3` adjacent / `0` miss) |
-| `GET` / `POST` | `/api/matches/:id/chat` | Public / JWT | Live match chat (`5 msgs / 10s` Redis Lua + fail-closed AI moderation) |
-| `POST` | `/api/matches/:id/ask` | JWT | SQL-grounded natural-language `Ask the Match` Q&A |
-| `GET` | `/api/metrics` | Admin | Realtime WS counters, delivery latency percentiles, moderation & pipeline backlog metrics |
-| `WS` | `/ws?matchId=:id&since=:seq` | JWT | Zero-gap replay + live `ball`, `commentary`, `chat_message`, `prediction_result`, `innings_summary` |
+Use `demo` as `:id`. Send JSON. Authenticated requests use `Authorization: Bearer <token>`. Signup and login return `{ token, user }`.
+
+| Method and path | Access and request |
+| :--- | :--- |
+| `GET /api/health` | Public. Returns `{ "status": "ok" }` when PostgreSQL and Redis are up. |
+| `POST /api/auth/signup` | Public. `{ email, password, name }` → `{ token, user }` with `role: "fan"`. |
+| `POST /api/auth/login` | Public. `{ email, password }` → `{ token, user }`. |
+| `GET /api/matches` | Public. Includes `demo`. |
+| `GET /api/matches/:id/balls?since=<seq>` | Public. `{ balls: [...] }` every delivery with `seq > since`, never silently truncated. |
+| `WS /ws?matchId=<id>&since=<seq>` | JWT via `Authorization: Bearer` or `?token=<jwt>`. Ball frames carry `"type":"ball"` and integer `seq`. |
+| `POST /api/matches/:id/predictions` | Signed in. `{ innings, over, bucket }` with `0-5`, `6-10`, or `11+`. `overNumber` is accepted as an alias for `over`. |
+| `GET /api/matches/:id/leaderboard` | Public. |
+| `POST /api/matches/:id/chat` | Signed in. `{ text }`. Rate limit `429`; moderation reject `422`. |
+| `POST /api/matches/:id/ask` | Signed in. `{ question }` → grounded `{ answer }`. Unsupported questions return `"I don't have enough match data to answer that question accurately."` |
+| `POST /api/matches/:id/simulate` | Admin only. `{ action?: "start" \| "stop" \| "status" \| "reset", intervalMs?: number }`. |
+
+Ask tools keep the brief names: `top_scorer`, `top_wicket_taker`, `team_score`, `wickets_fallen`, `run_rate`, `over_runs(n)`, `last_n_balls(k)`, `boundary_count`, `player_stats(name)`, and `refuse`. See [ARCHITECTURE.md](./ARCHITECTURE.md#ask-tool-reference).
+
+Additional product routes such as `GET /api/auth/me`, `GET /api/matches/:id`, `GET /api/matches/:id/state`, `GET /api/matches/:id/scorecard`, `GET /api/matches/:id/chat`, and `GET /api/metrics` remain available and do not replace the required paths above.
+
+---
+
+## Feature status
+
+| Area | Status | Notes |
+| :--- | :--- | :--- |
+| M1 · Auth and roles | Implemented | Signup always creates a fan. Admin is seeded. Server-side RBAC blocks fans from `/simulate`. |
+| M2 · Live feed and data model | Implemented | Persist-before-broadcast, monotonic `seq`, legal-ball scoring, extras, CRR. |
+| M3 · Realtime and replay | Implemented | Native WS + `since` replay for signed-in fans. Guests poll public REST so a private window still sees the score advance. |
+| M4 · Predictions and leaderboard | Implemented | Buckets `0-5` / `6-10` / `11+`, lock on first delivery, `10` / `3` / `0` scoring. |
+| M5 · Fan chat | Implemented | `5` messages / `10s`, fail-closed moderation (`422` / `503`). |
+| M6 · AI commentary and Ask | Implemented | Async commentary with deterministic fallback. SQL-first Ask. Live tester uses `AI_PROVIDER=mock`. |
+| M7 · Product experience | Implemented | Mobile-first Match Centre, loading/empty/error states, keyboard and ARIA support. |
+| G1 · Redis Pub/Sub | Implemented locally | Multi-instance fan-out is verified with Docker Compose + Nginx. The live tester runs one Railway API instance. |
+| G2 · Innings summary | Implemented | Three verified highlights persisted per completed innings. |
+| Bonus · PWA, wickets, voice | Implemented | Offline scorecard snapshot, opt-in wicket notifications, and browser voice Ask. Device permissions still apply. |
+
+---
+
+## AI usage log
+
+| Work | AI involvement | Checks and limits |
+| :--- | :--- | :--- |
+| Design and implementation | Cursor / Grok Build assisted with planning, code generation, UI revisions, backend services, tests, deployment troubleshooting, and documentation. | Specs in `docs/` and `AGENTS.md` remain the source of truth. Tests, typecheck, and live tester checks validate the generated work. |
+| Runtime provider | Default `AiProvider` is Groq (`llama-3.1-8b-instant`, `llama-3.3-70b-versatile`). Gemini is optional. CI and the live tester use `AI_PROVIDER=mock`. | No Groq key is committed. Mock keeps CI and the public tester deterministic. |
+| Ball commentary | Worker generates one line per delivery after the ball is committed. | 3 retries, then deterministic fallback. Commentary never blocks persistence or WS broadcast. |
+| Ask the Match | Regex classifier maps the question onto a brief tool / catalog intent, then runs predefined read-only SQL/Prisma. The model may only verbalize verified facts. | The model cannot generate or execute SQL. Unsupported, missing, or injected questions return the exact refusal string. |
+| Chat moderation | Synchronous AI moderation runs before persist/broadcast. | Policy violations return `422`. Provider timeout/outage fails closed with `503`. |
+| Innings summary | Worker computes verified stats, then asks the model for three highlights. | Fallback template is used if the provider fails. Numbers come from stored deliveries. |
 
 ---
 

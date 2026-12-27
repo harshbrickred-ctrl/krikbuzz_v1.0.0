@@ -122,7 +122,7 @@ If Groq fails after 3 attempts (or is unreachable):
 flowchart TD
     Q["POST /api/matches/:id/ask { question }"] --> Guard["Prompt Injection & Length Check"]
     Guard -->|"Injection detected"| Refusal["Return exact insufficient-data refusal"]
-    Guard -->|"Clean"| Router["Intent Classifier (Rule Regex + Constrained Enum Fallback)"]
+    Guard -->|"Clean"| Router["Intent Classifier (Rule Regex)"]
     Router -->|"UNSUPPORTED"| Refusal
     Router -->|"Supported Intent + Params"| Sql["Execute Predefined Parameterized Read-Only SQL/Prisma Query"]
     Sql -->|"Empty / Zero Balls / Unknown Player"| Refusal
@@ -152,6 +152,16 @@ Every query is parameterized by `matchId` (canonical UUID) and optional validate
 | `CURRENT_RUN_RATE` | "What is the current run rate?" | Read active `MatchInnings` (`total_runs`, `legal_balls`), compute via `calculateRunRate()`. | `legal_balls === 0` -> Refusal |
 | `PREVIOUS_OVER_RUNS` | "How many runs were scored in the previous over?" | Determine last completed over `prevOver = Math.floor(legalBalls / 6)` (if `>= 1`), then `SELECT SUM(total_runs) AS runs, COUNT(*) FILTER (WHERE is_wicket) AS wickets FROM balls WHERE match_id = $1 AND innings_number = $2 AND over_number = $3`. | `prevOver < 1` (no over completed yet) -> Refusal |
 | `TEAM_TOTAL` | "What is the current score?", "Total runs?" | Read `MatchInnings` for all started innings with team names, runs, wickets, overs, target. | 0 balls recorded |
+| `CURRENT_BOWLER` | "Who is bowling right now?", "Who is the current bowler?" | Read active `MatchInnings.currentBowlerId` and resolve `players.name`. | No current bowler set |
+| `REQUIRED_RUN_RATE` | "What is the required run rate?", "What is the RRR?" | Innings 2: compute remaining runs/balls and RRR via `calculateRequiredRunRate()`. Innings 1: grounded `"The chase has not started. Required run rate applies in Innings 2."` | Active innings missing |
+| `CHASE_STATUS` | "How many runs are needed?", "How many balls are left?", "What is the target?" | Innings 2: `targetRuns`, remaining runs, remaining balls. Innings 1: grounded chase-not-started answer. | Active innings missing |
+| `PARTNERSHIP` | "What is the current partnership?" | Sum `total_runs` of current-innings balls after the last wicket; include crease batter names. | No striker set |
+| `EXTRAS` | "How many extras have been conceded?", "How many wides?" | Aggregate current-innings `extras` split by `WIDE` / `NO_BALL` / `BYE` / `LEG_BYE`. | Active innings missing; 0 extras is a grounded answer |
+| `LAST_BALL` | "What happened on the last ball?" | Latest current-innings `balls` row by `seq`, with striker, bowler, runs, extras, wicket. | No balls in current innings |
+| `CURRENT_OVER` | "How many runs in this over?", "How is this over going?" | Aggregate current-innings balls for `overNumber = ceil(legalBalls / 6)` (or `1` when `legalBalls = 0`). | Active innings missing |
+| `YET_TO_BAT` | "Who is yet to bat?" | Batting squad minus players who have appeared as striker/non-striker or are currently at the crease. | Active innings missing |
+| `LAST_WICKET` | "Who got out last?", "How did the last batter get out?" | Latest current-innings wicket ball with dismissed player, bowler, wicket type, over.ball. If none: grounded `"No wicket has fallen yet in Innings N."` | Active innings missing |
+| `MATCH_STATUS` | "Has the match started?", "Who won the match?", "What is the result?" | Read `matches.status` and `resultText`. Allowed even when `lastSeq = 0`. Live matches return status, never a predicted winner. | Match row missing |
 | `UNSUPPORTED` | Predictions of future, trivia outside match, weather, prompt injections | None executed. | Always returns exact refusal string. |
 
 ### Prompt-Injection Safeguards

@@ -282,6 +282,7 @@
   }
   ```
   - Validation: trimmed string `2..300` chars.
+  - Supported intents include the original stats catalog plus `CURRENT_BOWLER`, `REQUIRED_RUN_RATE`, `CHASE_STATUS`, `PARTNERSHIP`, `EXTRAS`, `LAST_BALL`, `CURRENT_OVER`, `YET_TO_BAT`, `LAST_WICKET`, and `MATCH_STATUS`. `MATCH_STATUS` may be answered when `lastSeq` is `0`; other intents still refuse a 0-ball match.
 - **Response `200 OK`**:
   ```json
   {

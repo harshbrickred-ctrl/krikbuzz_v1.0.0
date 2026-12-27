@@ -13,6 +13,7 @@ import {
 
 const BACKOFF_STEPS_MS = [500, 1000, 2000, 4000, 8000, 10000];
 const HEARTBEAT_INTERVAL_MS = 25000;
+const GUEST_POLL_INTERVAL_MS = 2500;
 
 function computeJitteredBackoff(attempt: number): number {
   const base = BACKOFF_STEPS_MS[Math.min(attempt, BACKOFF_STEPS_MS.length - 1)] ?? 10000;
@@ -166,13 +167,83 @@ export function useMatchWebSocket(options: {
     }
   }, [matchId, refreshMatchDetail]);
 
-  // Native WebSocket lifecycle (authenticated users only; guests view read-only REST snapshot)
+  // Native WebSocket lifecycle (authenticated users only; guests poll public REST snapshots)
   useEffect(() => {
     if (!hydrated || authLoading) return;
 
     if (!token) {
-      setStatus(isOfflineSnapshot ? 'OFFLINE' : 'GUEST');
-      return;
+      if (isOfflineSnapshot) {
+        setStatus('OFFLINE');
+        return;
+      }
+
+      let cancelled = false;
+      let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+      const pollGuestSnapshot = async () => {
+        if (cancelled) return;
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          setStatus('OFFLINE');
+          return;
+        }
+
+        try {
+          const [matchState, balls, leaderboard, chat] = await Promise.all([
+            apiClient.getMatchState(matchId),
+            apiClient.getBallsSince(matchId, lastProcessedSeqRef.current),
+            apiClient.getLeaderboard(matchId).catch(() => null),
+            apiClient.getChatMessages(matchId, 50).catch(() => null),
+          ]);
+          if (cancelled) return;
+
+          dispatch({ type: 'HYDRATE_STATE', payload: matchState });
+          lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, matchState.lastSeq);
+          if (balls.balls.length > 0) {
+            dispatch({ type: 'MERGE_BALLS', payload: balls.balls });
+            const newestSeq = balls.balls[balls.balls.length - 1]?.seq ?? 0;
+            lastProcessedSeqRef.current = Math.max(lastProcessedSeqRef.current, newestSeq);
+          }
+          if (leaderboard) {
+            dispatch({
+              type: 'SET_LEADERBOARD',
+              payload: { entries: leaderboard.entries, updatedAt: leaderboard.updatedAt },
+            });
+          }
+          if (chat) {
+            dispatch({ type: 'SET_CHAT', payload: chat.messages });
+          }
+          setIsOfflineSnapshot(false);
+          setStatus('GUEST');
+        } catch {
+          // Keep the last successful snapshot; the next poll retries.
+        }
+      };
+
+      setStatus('GUEST');
+      void pollGuestSnapshot();
+      pollTimer = setInterval(() => {
+        void pollGuestSnapshot();
+      }, GUEST_POLL_INTERVAL_MS);
+
+      const handleOnline = () => {
+        if (cancelled) return;
+        setStatus('GUEST');
+        void pollGuestSnapshot();
+      };
+      const handleOffline = () => {
+        if (cancelled) return;
+        setStatus('OFFLINE');
+      };
+
+      window.addEventListener('online', handleOnline);
+      window.addEventListener('offline', handleOffline);
+
+      return () => {
+        cancelled = true;
+        if (pollTimer) clearInterval(pollTimer);
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+      };
     }
 
     let cancelled = false;
