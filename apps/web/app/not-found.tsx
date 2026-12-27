@@ -7,8 +7,8 @@ import { buttonStyles, Card } from '../components/ui/primitives';
 
 export default function NotFound() {
   return (
-    <div className="mx-auto max-w-lg py-14">
-      <Card className="p-8 text-center shadow-sm">
+    <div className="mx-auto max-w-lg py-8 sm:py-14">
+      <Card className="p-5 text-center shadow-sm sm:p-8">
         <div className="mx-auto flex h-10 w-10 items-center justify-center">
           <BrandMark className="h-9 w-9" />
         </div>

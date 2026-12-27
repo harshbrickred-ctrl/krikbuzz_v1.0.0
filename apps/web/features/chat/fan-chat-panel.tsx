@@ -137,7 +137,7 @@ export function FanChatPanel({
                 className={cn('px-4 py-2.5', isOwn ? 'bg-recessed' : 'bg-panel')}
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-semibold text-ink">
+                  <span className="min-w-0 truncate text-xs font-semibold text-ink">
                     {msg.userName}
                     {isOwn ? (
                       <span className="ml-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-pavilion">
@@ -145,7 +145,7 @@ export function FanChatPanel({
                       </span>
                     ) : null}
                   </span>
-                  <span className="telemetry-num font-mono text-[10px] text-inkMuted">
+                  <span className="telemetry-num shrink-0 font-mono text-[10px] text-inkMuted">
                     {new Date(msg.createdAt).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -174,8 +174,8 @@ export function FanChatPanel({
         )}
 
         {!token ? (
-          <div className="flex items-center justify-between gap-2 rounded-md border border-rule bg-panel px-3 py-2 text-xs text-inkMuted">
-            <span>Sign in to join the live fan chat.</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-rule bg-panel px-3 py-2 text-xs text-inkMuted">
+            <span className="min-w-0">Sign in to join the live fan chat.</span>
             <Link
               href="/login"
               className={buttonStyles({ variant: 'primary', size: 'sm' })}
@@ -186,7 +186,7 @@ export function FanChatPanel({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-1.5">
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 min-[400px]:flex-row">
               <label htmlFor="fan-chat-input" className="sr-only">
                 Chat message
               </label>
@@ -198,12 +198,13 @@ export function FanChatPanel({
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Write a message..."
                 disabled={sending || cooldownSeconds > 0}
-                className="flex-1 rounded-md border border-rule bg-panel px-3 py-2 text-sm text-ink placeholder:text-inkMuted transition-colors hover:border-pavilion/50 focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25 disabled:opacity-50"
+                className="min-w-0 flex-1 rounded-md border border-rule bg-panel px-3 py-2 text-base text-ink placeholder:text-inkMuted transition-colors hover:border-pavilion/50 focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25 disabled:opacity-50 sm:text-sm"
               />
               <Button
                 type="submit"
                 disabled={sending || cooldownSeconds > 0 || text.trim().length === 0}
                 aria-label="Send chat message"
+                className="w-full min-[400px]:w-auto"
               >
                 {cooldownSeconds > 0 ? (
                   <span className="telemetry-num font-mono">{cooldownSeconds}s</span>

@@ -108,16 +108,19 @@ export default function AdminPage() {
           {
             id: 'matches',
             label: 'Matches & Simulator',
+            shortLabel: 'Matches',
             icon: <Radio strokeWidth={1.5} className="h-[15px] w-[15px]" aria-hidden="true" />,
           },
           {
             id: 'teams',
             label: `Teams & Squads (${teams.length})`,
+            shortLabel: `Teams (${teams.length})`,
             icon: <Users strokeWidth={1.5} className="h-[15px] w-[15px]" aria-hidden="true" />,
           },
           {
             id: 'health',
             label: 'Health & Metrics',
+            shortLabel: 'Health',
             icon: <Activity strokeWidth={1.5} className="h-[15px] w-[15px]" aria-hidden="true" />,
           },
         ]}

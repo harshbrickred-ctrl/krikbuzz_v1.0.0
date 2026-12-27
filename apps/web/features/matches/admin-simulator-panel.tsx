@@ -641,7 +641,7 @@ export function AdminSimulatorPanel({
                     </Button>
 
                     {confirmResetSlug === match.slug ? (
-                      <div className="inline-flex items-center gap-1.5 rounded-md border border-dangerBorder bg-dangerSoft px-2 py-1">
+                      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-dangerBorder bg-dangerSoft px-2 py-1">
                         <span className="text-xs font-semibold text-dangerInk">Reset?</span>
                         <Button
                           variant="danger"
@@ -680,7 +680,7 @@ export function AdminSimulatorPanel({
                     )}
 
                     {confirmDeleteSlug === match.slug ? (
-                      <div className="inline-flex items-center gap-1.5 rounded-md border border-dangerBorder bg-dangerSoft px-2 py-1">
+                      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-dangerBorder bg-dangerSoft px-2 py-1">
                         <span className="text-xs font-semibold text-dangerInk">Delete?</span>
                         <Button
                           variant="danger"

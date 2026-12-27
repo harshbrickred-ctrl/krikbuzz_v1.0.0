@@ -79,7 +79,7 @@ const BallRow = memo(function BallRow({
   return (
     <article
       className={cn(
-        'grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-start gap-2.5 border-b border-rule px-4 py-3 last:border-b-0 sm:gap-3.5',
+        'grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-start gap-2 border-b border-rule px-3 py-3 last:border-b-0 sm:gap-3.5 sm:px-4',
         newest && 'bg-recessed/70',
         stamp.flashClass,
       )}

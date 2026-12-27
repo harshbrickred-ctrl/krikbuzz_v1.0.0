@@ -50,6 +50,7 @@ flowchart LR
 | `SIMULATOR_INTERVAL_MS` | No | Yes | `2000` |
 | `SEED_ADMIN_EMAIL` | Yes | Yes | `admin@krikbuzz.live` |
 | `SEED_ADMIN_PASSWORD` | Yes | Yes | `Admin@12345` |
+| `EXPOSE_DEV_RESET_CODE` | Yes | No | `true` on the live tester (no email). Keep `false` when reset mail is available |
 
 Do not commit real `JWT_SECRET`, database passwords, or Railway tokens.
 
@@ -114,7 +115,7 @@ Seed is idempotent. It creates:
 - Fan login, open `/matches/demo`, confirm live score and ball feed over WSS
 - Reconnect still replays from `lastProcessedSeq`
 - Admin login can start/stop simulation at `/admin`
-- Production password-reset does **not** return `devResetCode`; testers should use the seeded accounts
+- Live tester password-reset returns `devResetCode` when `EXPOSE_DEV_RESET_CODE=true`, because this environment has no email delivery
 
 ## 8. Out of scope
 

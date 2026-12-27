@@ -318,7 +318,7 @@ export function AuthWorkflowIllustration({ mode }: AuthWorkflowIllustrationProps
       </div>
 
       {/* Bottom telemetry strip */}
-      <div className="grid grid-cols-3 gap-2 border-t border-rule pt-4 font-mono text-[10px] uppercase tracking-[0.06em] text-inkMuted">
+      <div className="grid grid-cols-1 gap-2 border-t border-rule pt-4 font-mono text-[10px] uppercase tracking-[0.06em] text-inkMuted min-[400px]:grid-cols-3">
         <div>
           <span className="block font-semibold text-ink">Native WS</span>
           <span>Zero-gap replay</span>

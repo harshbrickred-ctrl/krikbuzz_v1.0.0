@@ -119,6 +119,137 @@ function LeadershipSelects({
   );
 }
 
+function SquadRosterEditor({
+  players,
+  nameRequired = false,
+  autoBowlerOnRole = false,
+  onPatch,
+}: {
+  players: PlayerInputDto[];
+  nameRequired?: boolean;
+  autoBowlerOnRole?: boolean;
+  onPatch: (index: number, patch: Partial<PlayerInputDto>) => void;
+}) {
+  const handleRoleChange = (index: number, nextRole: PlayerRoleValue, current: PlayerInputDto) => {
+    onPatch(index, {
+      playerRole: nextRole,
+      ...(autoBowlerOnRole
+        ? {
+            isBowler:
+              nextRole === 'BOWL' || nextRole === 'ALL' ? true : current.isBowler,
+          }
+        : {}),
+    });
+  };
+
+  return (
+    <>
+      <div className="space-y-2 sm:hidden">
+        {players.map((player, index) => (
+          <div
+            key={`mobile-${player.battingOrder}`}
+            className="space-y-2 rounded-md border border-rule bg-panel p-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="telemetry-num font-mono text-xs font-bold text-inkMuted">
+                #{player.battingOrder}
+              </span>
+              <label className="inline-flex min-h-10 items-center gap-2 text-xs font-medium text-ink">
+                <input
+                  type="checkbox"
+                  aria-label={`Player ${player.battingOrder} is bowler`}
+                  checked={player.isBowler}
+                  onChange={(e) => onPatch(index, { isBowler: e.target.checked })}
+                  className="h-4 w-4 accent-pavilion"
+                />
+                Bowler
+              </label>
+            </div>
+            <Input
+              aria-label={`Player ${player.battingOrder} name`}
+              value={player.name}
+              onChange={(e) => onPatch(index, { name: e.target.value })}
+              placeholder={`Player #${player.battingOrder}`}
+              required={nameRequired}
+            />
+            <select
+              aria-label={`Player ${player.battingOrder} role`}
+              value={player.playerRole}
+              onChange={(e) =>
+                handleRoleChange(index, e.target.value as PlayerRoleValue, player)
+              }
+              className="h-10 w-full rounded-md border border-rule bg-panel px-2 text-base text-ink focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25"
+            >
+              {ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {role}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-md border border-rule sm:block">
+        <table className="w-full text-left text-xs">
+          <thead className="border-b border-rule bg-paper font-mono text-[10px] uppercase tracking-[0.08em] text-inkMuted">
+            <tr>
+              <th className="w-12 px-3 py-2">#</th>
+              <th className="px-3 py-2">Player Name</th>
+              <th className="w-28 px-3 py-2">Role</th>
+              <th className="w-24 px-3 py-2 text-center">Bowler</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-rule bg-panel">
+            {players.map((player, index) => (
+              <tr key={player.battingOrder}>
+                <td className="telemetry-num px-3 py-2 font-mono font-bold text-inkMuted">
+                  {player.battingOrder}
+                </td>
+                <td className="px-3 py-1.5">
+                  <Input
+                    aria-label={`Player ${player.battingOrder} name`}
+                    value={player.name}
+                    onChange={(e) => onPatch(index, { name: e.target.value })}
+                    placeholder={`Player #${player.battingOrder}`}
+                    required={nameRequired}
+                    className="h-8 py-1 text-xs"
+                  />
+                </td>
+                <td className="px-3 py-1.5">
+                  <select
+                    aria-label={`Player ${player.battingOrder} role`}
+                    value={player.playerRole}
+                    onChange={(e) =>
+                      handleRoleChange(index, e.target.value as PlayerRoleValue, player)
+                    }
+                    className="h-8 w-full rounded-md border border-rule bg-panel px-2 font-mono text-xs text-ink focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25"
+                  >
+                    {ROLES.map((role) => (
+                      <option key={role} value={role}>
+                        {role}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td className="px-3 py-1.5 text-center">
+                  <input
+                    type="checkbox"
+                    aria-label={`Player ${player.battingOrder} is bowler`}
+                    checked={player.isBowler}
+                    onChange={(e) => onPatch(index, { isBowler: e.target.checked })}
+                    className="h-4 w-4 accent-pavilion"
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 function createSampleSquad(prefix: string): PlayerInputDto[] {
   const clean = prefix.trim() || 'Player';
   const surnames = [
@@ -348,7 +479,7 @@ export function AdminTeamsPanel({
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted">
                   Playing XI Roster (Batting Order 1–11)
                 </span>
@@ -357,73 +488,12 @@ export function AdminTeamsPanel({
                 </Badge>
               </div>
 
-              <div className="overflow-x-auto rounded-md border border-rule">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-rule bg-paper font-mono text-[10px] uppercase tracking-[0.08em] text-inkMuted">
-                    <tr>
-                      <th className="w-12 px-3 py-2">#</th>
-                      <th className="px-3 py-2">Player Name</th>
-                      <th className="w-28 px-3 py-2">Role</th>
-                      <th className="w-24 px-3 py-2 text-center">Bowler</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-rule bg-panel">
-                    {players.map((player, index) => (
-                      <tr key={player.battingOrder}>
-                        <td className="telemetry-num px-3 py-2 font-mono font-bold text-inkMuted">
-                          {player.battingOrder}
-                        </td>
-                        <td className="px-3 py-1.5">
-                          <Input
-                            aria-label={`Player ${player.battingOrder} name`}
-                            value={player.name}
-                            onChange={(e) =>
-                              updatePlayerRow(setPlayers, index, { name: e.target.value })
-                            }
-                            placeholder={`Player #${player.battingOrder}`}
-                            required
-                            className="h-8 py-1 text-xs"
-                          />
-                        </td>
-                        <td className="px-3 py-1.5">
-                          <select
-                            aria-label={`Player ${player.battingOrder} role`}
-                            value={player.playerRole}
-                            onChange={(e) => {
-                              const nextRole = e.target.value as PlayerRoleValue;
-                              updatePlayerRow(setPlayers, index, {
-                                playerRole: nextRole,
-                                isBowler:
-                                  nextRole === 'BOWL' || nextRole === 'ALL'
-                                    ? true
-                                    : player.isBowler,
-                              });
-                            }}
-                            className="h-8 w-full rounded-md border border-rule bg-panel px-2 font-mono text-xs text-ink focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25"
-                          >
-                            {ROLES.map((r) => (
-                              <option key={r} value={r}>
-                                {r}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="px-3 py-1.5 text-center">
-                          <input
-                            type="checkbox"
-                            aria-label={`Player ${player.battingOrder} is bowler`}
-                            checked={player.isBowler}
-                            onChange={(e) =>
-                              updatePlayerRow(setPlayers, index, { isBowler: e.target.checked })
-                            }
-                            className="h-4 w-4 accent-pavilion"
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <SquadRosterEditor
+                players={players}
+                nameRequired
+                autoBowlerOnRole
+                onPatch={(index, patch) => updatePlayerRow(setPlayers, index, patch)}
+              />
             </div>
 
             <LeadershipSelects
@@ -535,7 +605,7 @@ export function AdminTeamsPanel({
                   <div className="border-t border-rule bg-paper/50 p-4 sm:px-5">
                     {isEditing ? (
                       <div className="space-y-3">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-inkMuted">
                             Editing Playing XI — {team.code}
                           </span>
@@ -543,67 +613,10 @@ export function AdminTeamsPanel({
                             Bowlers: {editBowlers} (min 2)
                           </Badge>
                         </div>
-                        <div className="overflow-x-auto rounded-md border border-rule bg-panel">
-                          <table className="w-full text-left text-xs">
-                            <thead className="border-b border-rule bg-paper font-mono text-[10px] uppercase tracking-[0.08em] text-inkMuted">
-                              <tr>
-                                <th className="w-12 px-3 py-2">#</th>
-                                <th className="px-3 py-2">Player Name</th>
-                                <th className="w-28 px-3 py-2">Role</th>
-                                <th className="w-24 px-3 py-2 text-center">Bowler</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-rule">
-                              {editPlayers.map((player, index) => (
-                                <tr key={player.battingOrder}>
-                                  <td className="telemetry-num px-3 py-2 font-mono font-bold text-inkMuted">
-                                    {player.battingOrder}
-                                  </td>
-                                  <td className="px-3 py-1.5">
-                                    <Input
-                                      value={player.name}
-                                      onChange={(e) =>
-                                        updatePlayerRow(setEditPlayers, index, {
-                                          name: e.target.value,
-                                        })
-                                      }
-                                      className="h-8 py-1 text-xs"
-                                    />
-                                  </td>
-                                  <td className="px-3 py-1.5">
-                                    <select
-                                      value={player.playerRole}
-                                      onChange={(e) =>
-                                        updatePlayerRow(setEditPlayers, index, {
-                                          playerRole: e.target.value as PlayerRoleValue,
-                                        })
-                                      }
-                                      className="h-8 w-full rounded-md border border-rule bg-panel px-2 font-mono text-xs text-ink"
-                                    >
-                                      {ROLES.map((r) => (
-                                        <option key={r} value={r}>
-                                          {r}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </td>
-                                  <td className="px-3 py-1.5 text-center">
-                                    <input
-                                      type="checkbox"
-                                      checked={player.isBowler}
-                                      onChange={(e) =>
-                                        updatePlayerRow(setEditPlayers, index, {
-                                          isBowler: e.target.checked,
-                                        })
-                                      }
-                                      className="h-4 w-4 accent-pavilion"
-                                    />
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
+                        <SquadRosterEditor
+                          players={editPlayers}
+                          onPatch={(index, patch) => updatePlayerRow(setEditPlayers, index, patch)}
+                        />
                         <LeadershipSelects
                           idPrefix={`edit-team-${team.id}`}
                           players={editPlayers}

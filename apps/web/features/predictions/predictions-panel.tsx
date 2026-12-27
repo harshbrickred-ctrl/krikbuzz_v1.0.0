@@ -110,8 +110,8 @@ export function PredictionsPanel({
   };
 
   return (
-    <div className="divide-y divide-rule">
-      <div className="p-4">
+    <div className="scrollbar-thin flex h-full min-h-0 flex-col divide-y divide-rule overflow-y-auto">
+      <div className="shrink-0 p-4">
         <div className="flex items-center gap-2">
           <Target strokeWidth={1.5} className="h-4 w-4 text-pavilion" aria-hidden="true" />
           <h2 className="font-display text-base font-semibold tracking-tight text-ink">
@@ -168,7 +168,7 @@ export function PredictionsPanel({
                     disabled={Boolean(existingForTarget) || submittingBucket !== null}
                     onClick={() => void handlePredict(b.value)}
                     className={cn(
-                      'flex flex-col items-center rounded-md border px-3 py-3.5 text-center transition-colors duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion disabled:cursor-not-allowed disabled:active:translate-y-0',
+                      'flex min-w-0 flex-col items-center rounded-md border px-1.5 py-3.5 text-center transition-colors duration-150 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion disabled:cursor-not-allowed disabled:active:translate-y-0 sm:px-3',
                       isSelected
                         ? 'border-pavilion bg-selected text-pavilion'
                         : 'border-rule bg-panel text-ink hover:border-pavilion hover:bg-recessed disabled:opacity-50',
@@ -177,7 +177,7 @@ export function PredictionsPanel({
                     <span className="telemetry-num font-display text-2xl font-bold leading-none">
                       {isPending ? '...' : b.label}
                     </span>
-                    <span className="mt-1.5 text-[11px] text-inkMuted">{b.hint}</span>
+                    <span className="mt-1.5 text-[10px] leading-tight text-inkMuted sm:text-[11px]">{b.hint}</span>
                   </button>
                 );
               })}
@@ -187,8 +187,8 @@ export function PredictionsPanel({
       </div>
 
       {token && (
-        <div>
-          <div className="flex items-center justify-between px-4 py-3">
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex shrink-0 items-center justify-between px-4 py-3">
             <h3 className="text-sm font-semibold text-ink">
               Your predictions
               <span className="ml-1.5 font-normal text-inkMuted">({predictions.length})</span>
@@ -204,52 +204,54 @@ export function PredictionsPanel({
             </Button>
           </div>
 
-          {loading && predictions.length === 0 ? (
-            <div className="space-y-2 px-4 pb-4">
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-9 w-full" />
-            </div>
-          ) : predictions.length === 0 ? (
-            <div className="px-4 pb-6">
-              <p className="text-sm text-inkMuted">
-                {targetOver
-                  ? `No predictions yet — pick a bucket for Over ${targetOver}.`
-                  : 'No predictions for this match yet.'}
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-rule">
-              {[...predictions].reverse().map((p) => {
-                const pts = p.result?.points;
-                return (
-                  <li
-                    key={p.id}
-                    className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm"
-                  >
-                    <div>
-                      <p className="font-medium text-ink">
-                        Over {p.overNumber}
-                        <span className="ml-1.5 text-xs font-normal text-inkMuted">
-                          Innings {p.innings}
-                        </span>
-                      </p>
-                      <p className="text-xs text-inkMuted">
-                        Picked {p.bucket}
-                        {p.result ? ` · Actual ${p.result.actualRuns}` : ''}
-                      </p>
-                    </div>
-                    {p.result ? (
-                      <Badge tone={pts === 10 ? 'emerald' : pts === 3 ? 'blue' : 'neutral'}>
-                        {pts === 10 ? '+10 Exact' : pts === 3 ? '+3 Adjacent' : '0 Miss'}
-                      </Badge>
-                    ) : (
-                      <Badge tone="amber">Pending</Badge>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <div className="min-h-0 flex-1">
+            {loading && predictions.length === 0 ? (
+              <div className="space-y-2 px-4 pb-4">
+                <Skeleton className="h-9 w-full" />
+                <Skeleton className="h-9 w-full" />
+              </div>
+            ) : predictions.length === 0 ? (
+              <div className="px-4 pb-6">
+                <p className="text-sm text-inkMuted">
+                  {targetOver
+                    ? `No predictions yet — pick a bucket for Over ${targetOver}.`
+                    : 'No predictions for this match yet.'}
+                </p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-rule">
+                {[...predictions].reverse().map((p) => {
+                  const pts = p.result?.points;
+                  return (
+                    <li
+                      key={p.id}
+                      className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm"
+                    >
+                      <div>
+                        <p className="font-medium text-ink">
+                          Over {p.overNumber}
+                          <span className="ml-1.5 text-xs font-normal text-inkMuted">
+                            Innings {p.innings}
+                          </span>
+                        </p>
+                        <p className="text-xs text-inkMuted">
+                          Picked {p.bucket}
+                          {p.result ? ` · Actual ${p.result.actualRuns}` : ''}
+                        </p>
+                      </div>
+                      {p.result ? (
+                        <Badge tone={pts === 10 ? 'emerald' : pts === 3 ? 'blue' : 'neutral'}>
+                          {pts === 10 ? '+10 Exact' : pts === 3 ? '+3 Adjacent' : '0 Miss'}
+                        </Badge>
+                      ) : (
+                        <Badge tone="amber">Pending</Badge>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </div>
       )}
     </div>

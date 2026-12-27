@@ -114,15 +114,15 @@ export function Navbar() {
     );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-rule bg-panel text-ink">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-6">
+    <header className="sticky top-0 z-40 border-b border-rule bg-panel pt-[env(safe-area-inset-top)] text-ink">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-1.5 px-3 sm:gap-2 sm:px-6">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-6">
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion"
+            className="flex min-w-0 items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion"
           >
             <BrandMark className="h-7 w-7 shrink-0" />
-            <span className="whitespace-nowrap font-display text-sm font-bold tracking-tight text-ink sm:text-lg">
+            <span className="truncate font-display text-sm font-bold tracking-tight text-ink sm:text-lg">
               Krikbuzz Live
             </span>
           </Link>
@@ -171,7 +171,7 @@ export function Navbar() {
                 <div
                   role="menu"
                   aria-label="Live and scheduled matches"
-                  className="absolute left-0 top-full mt-1 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-lg border border-rule bg-panel shadow-sm"
+                  className="fixed inset-x-3 top-[calc(3.5rem+env(safe-area-inset-top)+0.25rem)] z-50 max-h-[min(24rem,calc(100dvh-5.5rem))] overflow-hidden rounded-lg border border-rule bg-panel shadow-sm sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-1 sm:max-h-none sm:w-80"
                 >
                   <div className="flex items-center justify-between border-b border-rule bg-recessed/60 px-3.5 py-2">
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-inkMuted">
@@ -182,7 +182,7 @@ export function Navbar() {
                     </span>
                   </div>
 
-                  <div className="max-h-80 divide-y divide-rule overflow-y-auto">
+                  <div className="max-h-[min(20rem,calc(100dvh-11rem))] divide-y divide-rule overflow-y-auto sm:max-h-80">
                     {loadingMatches && sortedMatches.length === 0 ? (
                       <p className="px-3.5 py-4 text-xs text-inkMuted">Loading matches...</p>
                     ) : sortedMatches.length === 0 ? (
@@ -257,7 +257,7 @@ export function Navbar() {
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={() => void toggleNotify()}
@@ -277,7 +277,7 @@ export function Navbar() {
           </button>
           <ThemeToggle />
           {isLoading ? (
-            <div className="h-7 w-20 rounded bg-recessed" />
+            <div className="h-7 w-8 rounded bg-recessed sm:w-20" />
           ) : user ? (
             <>
               <div className="hidden items-center gap-2 border-r border-rule pr-3 sm:flex">
@@ -302,25 +302,27 @@ export function Navbar() {
             <>
               <Link
                 href="/login"
+                aria-label="Sign in"
                 className={buttonStyles({
                   variant: 'secondary',
                   size: 'sm',
-                  className: 'whitespace-nowrap',
+                  className: 'whitespace-nowrap px-2 sm:px-2.5',
                 })}
               >
                 <LogIn strokeWidth={1.5} className="h-[15px] w-[15px]" aria-hidden="true" />
-                Sign in
+                <span className="hidden sm:inline">Sign in</span>
               </Link>
               <Link
                 href="/signup"
+                aria-label="Join"
                 className={buttonStyles({
                   variant: 'primary',
                   size: 'sm',
-                  className: 'whitespace-nowrap',
+                  className: 'whitespace-nowrap px-2 sm:px-2.5',
                 })}
               >
                 <UserPlus strokeWidth={1.5} className="h-[15px] w-[15px]" aria-hidden="true" />
-                Join
+                <span className="hidden sm:inline">Join</span>
               </Link>
             </>
           )}

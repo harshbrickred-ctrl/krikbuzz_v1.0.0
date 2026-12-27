@@ -242,7 +242,7 @@ export default function LoginPage() {
                         <button
                           type="button"
                           onClick={() => switchMode('forgot')}
-                          className="text-xs font-semibold text-pavilion transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion focus-visible:ring-offset-1"
+                          className="inline-flex min-h-10 items-center text-xs font-semibold text-pavilion transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion focus-visible:ring-offset-1 sm:min-h-0"
                         >
                           Forgot password?
                         </button>
@@ -262,7 +262,7 @@ export default function LoginPage() {
                               type="button"
                               onClick={() => setShowPassword((prev) => !prev)}
                               aria-label={showPassword ? 'Hide password' : 'Show password'}
-                              className="rounded p-1 text-inkMuted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion"
+                              className="inline-flex h-10 w-10 items-center justify-center rounded text-inkMuted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion sm:h-auto sm:w-auto sm:p-1"
                             >
                               {showPassword ? (
                                 <EyeOff strokeWidth={1.5} className="h-4 w-4" aria-hidden="true" />
@@ -393,7 +393,7 @@ export default function LoginPage() {
                     </h1>
                     <p className="mt-1 text-sm leading-relaxed text-inkMuted">
                       Verify the 6-digit code issued for{' '}
-                      <span className="font-medium text-ink">{email.trim()}</span>.
+                      <span className="break-all font-medium text-ink">{email.trim()}</span>.
                     </p>
                   </div>
 
@@ -404,10 +404,10 @@ export default function LoginPage() {
                   )}
 
                   {devResetCode && (
-                    <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-successBorder bg-successSoft px-3.5 py-2.5">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-successBorder bg-successSoft px-3.5 py-2.5">
                       <div>
                         <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-successInk">
-                          Local Dev Reset Code
+                          Dev Reset Code
                         </span>
                         <span className="font-mono text-base font-bold tracking-[0.2em] text-ink telemetry-num">
                           {devResetCode}
@@ -479,7 +479,7 @@ export default function LoginPage() {
                               type="button"
                               onClick={() => setShowNewPassword((prev) => !prev)}
                               aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                              className="rounded p-1 text-inkMuted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion"
+                              className="inline-flex h-10 w-10 items-center justify-center rounded text-inkMuted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion sm:h-auto sm:w-auto sm:p-1"
                             >
                               {showNewPassword ? (
                                 <EyeOff strokeWidth={1.5} className="h-4 w-4" aria-hidden="true" />

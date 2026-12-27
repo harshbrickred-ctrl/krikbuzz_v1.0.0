@@ -146,6 +146,11 @@
   --kb-danger-ink: 217 137 137;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background-color: rgb(var(--kb-paper));
   color: rgb(var(--kb-ink));

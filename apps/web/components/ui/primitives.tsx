@@ -117,7 +117,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       <input
         ref={ref}
         className={cn(
-          'h-10 w-full rounded-md border border-rule bg-panel text-sm text-ink placeholder:text-inkMuted transition-colors hover:border-pavilion/50 focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25 disabled:cursor-not-allowed disabled:bg-recessed/50 disabled:opacity-60 aria-[invalid=true]:border-wicket aria-[invalid=true]:focus:ring-wicket/25',
+          'h-10 w-full rounded-md border border-rule bg-panel text-base text-ink placeholder:text-inkMuted transition-colors hover:border-pavilion/50 focus:border-pavilion focus:outline-none focus:ring-2 focus:ring-pavilion/25 disabled:cursor-not-allowed disabled:bg-recessed/50 disabled:opacity-60 aria-[invalid=true]:border-wicket aria-[invalid=true]:focus:ring-wicket/25 sm:text-sm',
           leadingIcon ? 'pl-9' : 'px-3',
           trailingSlot ? 'pr-10' : 'pr-3',
           className,
@@ -351,6 +351,7 @@ export function AlertBanner({
 export interface TabDefinition<T extends string> {
   id: T;
   label: string;
+  shortLabel?: string;
   badge?: string | number;
   icon?: ReactNode;
 }
@@ -423,13 +424,13 @@ export function Tabs<T extends string>({
               'relative flex shrink-0 items-center gap-1.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion',
               variant === 'pills'
                 ? cn(
-                    'rounded-md px-3 py-1.5 focus-visible:ring-offset-1 focus-visible:ring-offset-paper',
+                    'min-h-10 rounded-md px-3 py-2 focus-visible:ring-offset-1 focus-visible:ring-offset-paper sm:min-h-0 sm:py-1.5',
                     selected
                       ? 'bg-selected text-pavilion'
                       : 'text-inkMuted hover:bg-recessed hover:text-ink',
                   )
                 : cn(
-                    '-mb-px border-b-2 px-3 py-2.5 focus-visible:ring-inset',
+                    '-mb-px min-h-11 border-b-2 px-3 py-2.5 focus-visible:ring-inset sm:min-h-0',
                     selected
                       ? 'border-pavilion text-pavilion'
                       : 'border-transparent text-inkMuted hover:text-ink',
@@ -441,7 +442,10 @@ export function Tabs<T extends string>({
                 {tab.icon}
               </span>
             )}
-            <span>{tab.label}</span>
+            <span className={tab.shortLabel ? 'sm:hidden' : undefined}>
+              {tab.shortLabel ?? tab.label}
+            </span>
+            {tab.shortLabel ? <span className="hidden sm:inline">{tab.label}</span> : null}
             {tab.badge !== undefined && (
               <span
                 className={cn(

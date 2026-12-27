@@ -103,7 +103,7 @@ export default function HomePage() {
         <div
           role="group"
           aria-label="Filter matches by status"
-          className="inline-flex items-center rounded-md border border-rule bg-panel p-0.5"
+          className="flex w-full flex-wrap items-center rounded-md border border-rule bg-panel p-0.5 sm:inline-flex sm:w-auto"
         >
           {(
             [
@@ -121,7 +121,7 @@ export default function HomePage() {
                 onClick={() => setFilter(item.id)}
                 aria-pressed={active}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion',
+                  'inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion sm:min-h-0 sm:flex-none sm:py-1',
                   active
                     ? 'bg-selected text-pavilion'
                     : 'text-inkMuted hover:bg-recessed hover:text-ink',

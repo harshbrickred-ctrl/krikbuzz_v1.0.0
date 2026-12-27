@@ -17,7 +17,7 @@
 | Required REST/WS contract | Unchanged. Extra routes (`/state`, `/scorecard`, `/squad`, `/metrics`, forgot/reset password) stay additive |
 | Ask the Match | Local catalog now includes 21 intents plus brief tool names (`top_scorer`, `run_rate`, `over_runs(n)`, `last_n_balls(k)`, `player_stats(name)`, `refuse`) |
 | Guest viewing | Public REST hydrate works on the live site. Local Match Centre also polls every 2.5s; that poll loop still needs a Vercel deploy |
-| Forgot password | Works locally with `devResetCode`. Production stores the code in Redis and does not email it |
+| Forgot password | Works locally with `devResetCode`. The live tester returns the same code when `EXPOSE_DEV_RESET_CODE=true` because Railway has no email delivery |
 | Open gaps | Live Groq, reset email, multi-instance Railway API, guest polling on the currently deployed Vercel build |
 
 At the time of this status write, live `demo` had finished (`COMPLETED`, lastSeq `254`). Restart it from `/admin` with **Reset** then **Start** if a judge needs a bowling match. `AUTO_START_DEMO=true` resumes `demo` only while it is not completed.

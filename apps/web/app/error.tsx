@@ -12,8 +12,8 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <div className="mx-auto max-w-lg py-12">
-      <Card className="space-y-4 p-6 shadow-sm">
+    <div className="mx-auto max-w-lg py-8 sm:py-12">
+      <Card className="space-y-4 p-4 shadow-sm sm:p-6">
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-dangerInk">
           Application Error
         </span>

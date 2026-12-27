@@ -221,6 +221,16 @@ export default function MatchCentrePage() {
             </Card>
           </div>
         </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card className="space-y-3 p-4">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-32 w-full" />
+          </Card>
+          <Card className="space-y-3 p-4">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-32 w-full" />
+          </Card>
+        </div>
       </div>
     );
   }
@@ -253,7 +263,7 @@ export default function MatchCentrePage() {
   const sb = state.match.scoreboard;
 
   const predictionsNode = (
-    <Card className="overflow-hidden">
+    <Card className="flex min-h-0 flex-1 flex-col overflow-hidden lg:max-h-none">
       <PredictionsPanel
         matchId={matchId}
         token={token}
@@ -267,7 +277,7 @@ export default function MatchCentrePage() {
   );
 
   const askNode = (
-    <Card className="overflow-hidden">
+    <Card className="flex h-full flex-col overflow-hidden">
       <AskMatchPanel matchId={matchId} token={token} />
     </Card>
   );
@@ -311,9 +321,9 @@ export default function MatchCentrePage() {
         currentBowlerFigures={currentBowlerFigures}
       />
 
-      <div className="grid gap-4 lg:grid-cols-12 lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-12 lg:items-stretch">
         <section
-          className="overflow-hidden rounded-lg border border-rule bg-panel shadow-sm lg:col-span-7"
+          className="overflow-hidden rounded-lg border border-rule bg-panel shadow-sm lg:col-span-7 lg:self-start"
           aria-label="Match Centre"
         >
           <div className="border-b border-rule px-4 py-3">
@@ -378,13 +388,13 @@ export default function MatchCentrePage() {
                             setAutoRefresh(true);
                           }
                         }}
-                        className={`relative h-5 w-9 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion ${
+                        className={`relative h-6 w-11 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pavilion sm:h-5 sm:w-9 ${
                           autoRefresh ? 'bg-action' : 'bg-recessed'
                         }`}
                       >
                         <span
-                          className={`absolute top-0.5 h-4 w-4 rounded-full bg-panel shadow-sm transition-transform ${
-                            autoRefresh ? 'left-4' : 'left-0.5'
+                          className={`absolute top-0.5 h-5 w-5 rounded-full bg-panel shadow-sm transition-transform sm:h-4 sm:w-4 ${
+                            autoRefresh ? 'left-5 sm:left-4' : 'left-0.5'
                           }`}
                         />
                       </button>
@@ -402,47 +412,59 @@ export default function MatchCentrePage() {
               </div>
             )}
             {centreTab === 'scorecard' && (
-              <LiveScorecard
-                matchId={matchId}
-                lastSeq={state.lastProcessedSeq}
-                onScorecardLoaded={handleScorecardLoaded}
-              />
+              <div className="scrollbar-thin lg:max-h-[70vh] lg:overflow-y-auto">
+                <LiveScorecard
+                  matchId={matchId}
+                  lastSeq={state.lastProcessedSeq}
+                  onScorecardLoaded={handleScorecardLoaded}
+                />
+              </div>
             )}
-            {centreTab === 'squad' && <MatchSquad matchId={matchId} />}
+            {centreTab === 'squad' && (
+              <div className="scrollbar-thin lg:max-h-[70vh] lg:overflow-y-auto">
+                <MatchSquad matchId={matchId} />
+              </div>
+            )}
             {centreTab === 'summary' && (
-              <div className="p-4">
+              <div className="scrollbar-thin p-4 lg:max-h-[70vh] lg:overflow-y-auto">
                 <InningsSummaryCard summaries={state.summaries} />
               </div>
             )}
           </div>
         </section>
 
-        <aside className="space-y-4 lg:col-span-5" aria-label="Match insights and fan actions">
+        <aside
+          className="flex flex-col gap-4 lg:col-span-5 lg:h-0 lg:min-h-full lg:overflow-hidden"
+          aria-label="Match insights and predictions"
+        >
           <MatchInsights match={state.match} />
           {predictionsNode}
-          {askNode}
-          <CommunityPanel
-            openView={communityView}
-            onOpenView={setCommunityView}
-            chatCount={state.chatMessages.length}
-            chat={
-              <FanChatPanel
-                matchId={matchId}
-                token={token}
-                currentUserId={user?.id ?? null}
-                messages={state.chatMessages}
-                onMessageAccepted={handleChatAccepted}
-              />
-            }
-            leaderboard={
-              <LeaderboardPanel
-                entries={state.leaderboard}
-                currentUserId={user?.id ?? null}
-                lastScoredOver={state.lastScoredOver}
-              />
-            }
-          />
         </aside>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch" aria-label="Ask the Match and Community">
+        {askNode}
+        <CommunityPanel
+          openView={communityView}
+          onOpenView={setCommunityView}
+          chatCount={state.chatMessages.length}
+          chat={
+            <FanChatPanel
+              matchId={matchId}
+              token={token}
+              currentUserId={user?.id ?? null}
+              messages={state.chatMessages}
+              onMessageAccepted={handleChatAccepted}
+            />
+          }
+          leaderboard={
+            <LeaderboardPanel
+              entries={state.leaderboard}
+              currentUserId={user?.id ?? null}
+              lastScoredOver={state.lastScoredOver}
+            />
+          }
+        />
       </div>
     </div>
   );

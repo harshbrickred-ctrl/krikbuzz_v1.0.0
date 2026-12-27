@@ -22,6 +22,11 @@ export const EnvSchema = z.object({
   GROQ_MODEL_FAST: z.string().default('llama-3.1-8b-instant'),
   GROQ_MODEL_SMART: z.string().default('llama-3.3-70b-versatile'),
   GEMINI_API_KEY: z.string().optional().default(''),
+  // Live tester deploy has no email delivery; enable only on that environment.
+  EXPOSE_DEV_RESET_CODE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema>;

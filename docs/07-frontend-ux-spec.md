@@ -27,7 +27,7 @@ Krikbuzz Live MUST look and feel like a **polished consumer sports product** (br
 | `/login` | Login | Guest | Email/password sign-in form, validation, error alert, redirect to Matches (`/`). |
 | `/signup` | Signup | Guest | Name/email/password registration (no role selector), validation, auto-login redirect to Matches (`/`). |
 | `/matches/[id]` | **Match Centre** | Fan / Admin (Guest sees read-only snapshot + sign-in prompt for live WS/interactions) | Primary screen: Scoreboard card, Current Over strip, Live Scorecard, Ball-by-Ball Commentary Feed, Predictions, Leaderboard, Fan Chat, Ask the Match, Innings Summary banner. |
-| `/admin` | Admin Match Control | Admin (`role === "admin"`; server still enforces RBAC) | Start/Stop/Reset `demo` simulation, adjust delivery cadence (`500–3000ms`), create teams with Captain and Vice Captain, view live `/api/metrics` telemetry. |
+| `/admin` | Admin Match Control | Admin (`role === "admin"`; server still enforces RBAC) | Start/Stop/Reset `demo` simulation, adjust delivery cadence (`500–3000ms`), create teams with Captain and Vice Captain, view live `/api/metrics` telemetry. Below `640px`, Playing XI create/edit uses stacked player rows instead of the 4-column table. |
 
 ### Folder Structure
 ```text
@@ -68,7 +68,7 @@ apps/web/
 ## 3. Match Centre Layout & Component Requirements
 
 ### Shared Navbar
-Brand, Matches, Live + count, wicket-notification bell, theme switch, and Sign in / Join (or Sign out). Admin remains available for `role === "admin"`.
+Brand, Matches, Live + count, wicket-notification bell, theme switch, and Sign in / Join (or Sign out). Admin remains available for `role === "admin"`. Below `640px`, nav labels collapse to icons, Sign in / Join become icon buttons, the brand may truncate, and the Live menu is pinned to the viewport (`inset-x-3`) so it cannot overflow a 360px screen. The sticky header and page shell respect `safe-area-inset-*`.
 
 ### Scoreboard (all viewports)
 Live Scoreboard card in this scan order:
@@ -81,14 +81,15 @@ Live Scoreboard card in this scan order:
 Cards stack on mobile and split `~60/40` from `1024px`:
 - **Left — Match Centre**: pill tabs `[Commentary | Scorecard | Squad | Summary]` (`role="tablist"` with ArrowLeft/ArrowRight).
   - **Commentary**: Reverse-chronological feed (newest `seq` at top) with `0.1` labels, outcome pill, batter/bowler, AI commentary (shimmer while pending), and innings score/overs on the right. Newest row is highlighted. Header shows innings context and an **Auto refresh** switch. Off pauses the commentary list and offers a “new deliveries” control; the official scoreboard still updates. Full history remains available back to `0.1`.
-  - **Scorecard**: Batting table for players who have come in, **Yet to Bat**, extras, bowling table, both innings.
+  - **Scorecard**: Batting table for players who have come in, **Yet to Bat**, extras, bowling table, both innings. Below `640px`, hide batting `4s`/`6s` and bowling `NB`/`WD` so the remaining columns fit a phone without sideways hunting. Full columns return from `sm`.
   - **Squad**: Playing XI, roles, Captain and Vice Captain.
   - **Summary**: G2 innings summary cards when available.
 - **Right rail**:
   - **Match Insights**: CRR, RRR when chasing, partnership, and a deterministic sentence from scoreboard numbers.
-  - **Predict**: `Predict Over N`, scoring chips, bucket buttons, lock rules, history.
-  - **Ask AI**: Question input, quick prompts, grounded answers, optional Voice Ask.
-  - **Community**: Live Chat and Leaderboard buttons expand the existing chat and leaderboard panels.
+  - **Predict**: `Predict Over N`, scoring chips, bucket buttons, lock rules, history. On desktop the card stretches to the Match Centre card height; the prediction list uses the same thin internal scrollbar as the Match Centre feed so extra rows do not grow the card. On phones the Match Centre, scorecard, squad, summary, and prediction cards use page scroll instead of nested `70vh` panes.
+- **Bottom layout row** (two columns from `1024px`, stacked on smaller viewports):
+  - **Ask AI**: Question input, quick prompts, grounded answers, optional Voice Ask. Answer history scrolls inside the card.
+  - **Community**: Live Chat and Leaderboard buttons expand the existing chat and leaderboard panels without stretching the Match Centre column.
 
 ---
 

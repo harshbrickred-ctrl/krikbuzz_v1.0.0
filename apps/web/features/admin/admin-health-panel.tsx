@@ -44,7 +44,7 @@ export function AdminHealthPanel({ token }: { token: string }) {
     <div className="space-y-4">
       {error && <AlertBanner tone="error" message={error} />}
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="font-display text-lg font-bold tracking-tight text-ink">
             Infrastructure & Realtime Telemetry

@@ -182,12 +182,14 @@ export class AuthService {
         .getClient()
         .set(redisKey, user.id, 'EX', PASSWORD_RESET_TTL_SECONDS);
 
-      if (process.env.NODE_ENV !== 'production') {
+      if (process.env.NODE_ENV !== 'production' || process.env.EXPOSE_DEV_RESET_CODE === 'true') {
         devResetCode = code;
-        this.logger.info(
-          { email: normalizedEmail, code, ttlSeconds: PASSWORD_RESET_TTL_SECONDS },
-          'Generated development password reset code',
-        );
+        if (process.env.NODE_ENV !== 'production') {
+          this.logger.info(
+            { email: normalizedEmail, code, ttlSeconds: PASSWORD_RESET_TTL_SECONDS },
+            'Generated development password reset code',
+          );
+        }
       }
     }
 

@@ -131,12 +131,12 @@ export function LiveScorecard({
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="border-b border-rule bg-paper font-mono text-[11px] uppercase tracking-[0.06em] text-inkMuted">
                   <tr>
-                    <th className="px-4 py-2 font-semibold">Batter</th>
+                    <th className="px-3 py-2 font-semibold sm:px-4">Batter</th>
                     <th className="px-2 py-2 text-right font-semibold">R</th>
                     <th className="px-2 py-2 text-right font-semibold">B</th>
-                    <th className="px-2 py-2 text-right font-semibold">4s</th>
-                    <th className="px-2 py-2 text-right font-semibold">6s</th>
-                    <th className="px-4 py-2 text-right font-semibold">SR</th>
+                    <th className="hidden px-2 py-2 text-right font-semibold sm:table-cell">4s</th>
+                    <th className="hidden px-2 py-2 text-right font-semibold sm:table-cell">6s</th>
+                    <th className="px-3 py-2 text-right font-semibold sm:px-4">SR</th>
                   </tr>
                 </thead>
                 <tbody className="telemetry-num divide-y divide-rule">
@@ -149,8 +149,8 @@ export function LiveScorecard({
                   ) : (
                     appeared.map((row) => (
                       <tr key={row.playerId} className="odd:bg-panel even:bg-zebra">
-                        <td className="px-4 py-2">
-                          <p className="font-semibold text-ink">
+                        <td className="max-w-[9.5rem] px-3 py-2 sm:max-w-none sm:px-4">
+                          <p className="truncate font-semibold text-ink">
                             {row.name}
                             {!row.isOut && (
                               <span className="ml-0.5 text-pavilion" aria-label="not out">
@@ -158,7 +158,7 @@ export function LiveScorecard({
                               </span>
                             )}
                           </p>
-                          <p className="text-[11px] text-inkMuted">
+                          <p className="truncate text-[11px] text-inkMuted">
                             {row.isOut ? (row.dismissalText ?? 'out') : 'not out'}
                           </p>
                         </td>
@@ -168,9 +168,9 @@ export function LiveScorecard({
                         <td className="px-2 py-2 text-right font-mono text-inkMuted">
                           {row.ballsFaced}
                         </td>
-                        <td className="px-2 py-2 text-right font-mono text-inkMuted">{row.fours}</td>
-                        <td className="px-2 py-2 text-right font-mono text-inkMuted">{row.sixes}</td>
-                        <td className="px-4 py-2 text-right font-mono text-inkMuted">
+                        <td className="hidden px-2 py-2 text-right font-mono text-inkMuted sm:table-cell">{row.fours}</td>
+                        <td className="hidden px-2 py-2 text-right font-mono text-inkMuted sm:table-cell">{row.sixes}</td>
+                        <td className="px-3 py-2 text-right font-mono text-inkMuted sm:px-4">
                           {row.strikeRate.toFixed(1)}
                         </td>
                       </tr>
@@ -178,7 +178,7 @@ export function LiveScorecard({
                   )}
                   {inn.extras && (
                     <tr className="bg-recessed">
-                      <td className="px-4 py-2 font-semibold text-ink">
+                      <td className="px-3 py-2 font-semibold text-ink sm:px-4">
                         Extras
                         <p className="text-[11px] font-normal text-inkMuted">
                           Wd {inn.extras.wides} · Nb {inn.extras.noBalls} · B {inn.extras.byes} · LB{' '}
@@ -189,13 +189,13 @@ export function LiveScorecard({
                         {inn.extras.total}
                       </td>
                       <td className="px-2 py-2" />
-                      <td className="px-2 py-2" />
-                      <td className="px-2 py-2" />
-                      <td className="px-4 py-2" />
+                      <td className="hidden px-2 py-2 sm:table-cell" />
+                      <td className="hidden px-2 py-2 sm:table-cell" />
+                      <td className="px-3 py-2 sm:px-4" />
                     </tr>
                   )}
                   <tr className="border-t border-rule bg-panel">
-                    <td className="px-4 py-2 font-semibold text-ink">Total</td>
+                    <td className="px-3 py-2 font-semibold text-ink sm:px-4">Total</td>
                     <td className="px-2 py-2 text-right font-mono font-bold text-pavilion">
                       {inn.totalRuns}/{inn.wickets}
                     </td>
@@ -227,20 +227,20 @@ export function LiveScorecard({
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead className="border-b border-rule bg-paper font-mono text-[11px] uppercase tracking-[0.06em] text-inkMuted">
                     <tr>
-                      <th className="px-4 py-2 font-semibold">Bowler</th>
+                      <th className="px-3 py-2 font-semibold sm:px-4">Bowler</th>
                       <th className="px-2 py-2 text-right font-semibold">O</th>
                       <th className="px-2 py-2 text-right font-semibold">M</th>
                       <th className="px-2 py-2 text-right font-semibold">R</th>
                       <th className="px-2 py-2 text-right font-semibold">W</th>
-                      <th className="px-2 py-2 text-right font-semibold">NB</th>
-                      <th className="px-2 py-2 text-right font-semibold">WD</th>
-                      <th className="px-4 py-2 text-right font-semibold">Econ</th>
+                      <th className="hidden px-2 py-2 text-right font-semibold sm:table-cell">NB</th>
+                      <th className="hidden px-2 py-2 text-right font-semibold sm:table-cell">WD</th>
+                      <th className="px-3 py-2 text-right font-semibold sm:px-4">Econ</th>
                     </tr>
                   </thead>
                   <tbody className="telemetry-num divide-y divide-rule">
                     {inn.bowling.map((row) => (
                       <tr key={row.playerId} className="odd:bg-panel even:bg-zebra">
-                        <td className="px-4 py-2 font-semibold text-ink">{row.name}</td>
+                        <td className="max-w-[8.5rem] truncate px-3 py-2 font-semibold text-ink sm:max-w-none sm:px-4">{row.name}</td>
                         <td className="px-2 py-2 text-right font-mono text-inkMuted">
                           {row.oversDisplay}
                         </td>
@@ -253,13 +253,13 @@ export function LiveScorecard({
                         <td className="px-2 py-2 text-right font-mono font-bold text-ink">
                           {row.wickets}
                         </td>
-                        <td className="px-2 py-2 text-right font-mono text-inkMuted">
+                        <td className="hidden px-2 py-2 text-right font-mono text-inkMuted sm:table-cell">
                           {row.noBalls ?? 0}
                         </td>
-                        <td className="px-2 py-2 text-right font-mono text-inkMuted">
+                        <td className="hidden px-2 py-2 text-right font-mono text-inkMuted sm:table-cell">
                           {row.wides ?? 0}
                         </td>
-                        <td className="px-4 py-2 text-right font-mono text-inkMuted">
+                        <td className="px-3 py-2 text-right font-mono text-inkMuted sm:px-4">
                           {row.economy.toFixed(2)}
                         </td>
                       </tr>
